@@ -39,7 +39,7 @@ export default function CartPage() {
       return;
     }
 
-    setLoading(false);
+    queueMicrotask(() => setLoading(false));
   }, [router]);
 
   if (loading) {

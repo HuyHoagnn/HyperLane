@@ -23,6 +23,7 @@ const sessionRouter = require('./routes/sessionRoutes.js');
 const reviewRouter = require('./routes/reviewRoutes.js');
 const paymentRouter = require('./routes/paymentRoutes.js');
 const orderRouter = require('./routes/orderRoutes.js');
+const chatRouter = require('./routes/chatRoutes.js');
 const { handleWebhook } = require('./controllers/stripeController.js');
 
 app.use(cookieParser()); // Sử dụng cookie-parser để phân tích cookie
@@ -42,9 +43,14 @@ const dbConfig = {
 };
 
 const sessionStore = new MySQLStore(dbConfig);
+const sessionSecret = process.env.SESSION_SECRET;
+if (!sessionSecret && process.env.NODE_ENV === 'production') {
+    throw new Error('SESSION_SECRET environment variable is required in production');
+}
+
 // Cấu hình session middleware
 app.use(session({
-    secret: process.env.SESSION_SECRET || 'mySecretKey',
+    secret: sessionSecret || 'dev-only-session-secret',
     resave: false,
     saveUninitialized: false,
     store: sessionStore,
@@ -56,7 +62,20 @@ app.use(session({
     }
 }));
 
-app.use(cors()); // Sử dụng CORS để cho phép truy cập từ các nguồn khác
+const allowedOrigins = (process.env.FRONTEND_URL || 'http://localhost:3000')
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean);
+
+app.use(cors({
+    origin: (origin, callback) => {
+        if (!origin || allowedOrigins.includes(origin)) {
+            return callback(null, true);
+        }
+        return callback(new Error('Not allowed by CORS'));
+    },
+    credentials: true
+})); // Giới hạn CORS theo FRONTEND_URL và cho phép gửi cookie/session
 
 app.use(requestLoggerMiddleware);
 app.use(express.static(path.join(__dirname, 'public'))); // Định nghĩa thư mục public để phục vụ các tệp tĩnh
@@ -93,6 +112,7 @@ app.use('/api/sessions', sessionRouter);
 app.use('/api/reviews', reviewRouter);
 app.use('/api/payments', paymentRouter);
 app.use('/api/orders', orderRouter);
+app.use('/api/chat', chatRouter);
 app.use(errorHandlerMiddleware);
 
 db.sequelize.authenticate()

@@ -30,7 +30,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
                     ? "dark"
                     : "light";
 
-        setTheme(preferredTheme);
+        queueMicrotask(() => setTheme(preferredTheme));
         document.documentElement.classList.toggle("dark", preferredTheme === "dark");
     }, []);
 

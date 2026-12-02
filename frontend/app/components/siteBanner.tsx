@@ -9,7 +9,8 @@ export default function SiteBanner() {
   const [visible, setVisible] = useState(true);
 
   useEffect(() => {
-    setVisible(sessionStorage.getItem("hyperlane-banner-hidden") !== "true");
+    const isVisible = sessionStorage.getItem("hyperlane-banner-hidden") !== "true";
+    queueMicrotask(() => setVisible(isVisible));
   }, []);
 
   if (pathname.startsWith("/admin") || !visible) return null;

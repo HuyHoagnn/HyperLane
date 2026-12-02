@@ -72,7 +72,9 @@ export default function ProductsPage() {
   };
 
   useEffect(() => {
-    loadProducts();
+    queueMicrotask(() => {
+      void loadProducts();
+    });
   }, []);
 
   const categories = useMemo(() => {
@@ -138,7 +140,7 @@ export default function ProductsPage() {
 
   // Reset to first page when filters change
   useEffect(() => {
-    setCurrentPage(1);
+    queueMicrotask(() => setCurrentPage(1));
   }, [search, category, price, sort]);
 
   // Pagination calculations

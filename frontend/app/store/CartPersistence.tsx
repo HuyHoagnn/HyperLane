@@ -83,10 +83,16 @@ export default function CartPersistence({ children }: { children: React.ReactNod
       }
     };
 
-    loadCartForUser();
-    setMounted(true);
-    const interval = window.setInterval(loadCartForUser, 500);
-    return () => window.clearInterval(interval);
+    queueMicrotask(() => {
+      loadCartForUser();
+      setMounted(true);
+    });
+    window.addEventListener("storage", loadCartForUser);
+    window.addEventListener("focus", loadCartForUser);
+    return () => {
+      window.removeEventListener("storage", loadCartForUser);
+      window.removeEventListener("focus", loadCartForUser);
+    };
   }, [dispatch]);
 
   useEffect(() => {

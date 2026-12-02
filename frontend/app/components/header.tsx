@@ -35,8 +35,10 @@ export default function Header() {
     );
 
     useEffect(() => {
+        const syncUser = (nextUser: AuthUser | null) => queueMicrotask(() => setUser(nextUser));
+
         if (pathname === "/login") {
-            setUser(null);
+            syncUser(null);
             return;
         }
 
@@ -44,7 +46,7 @@ export default function Header() {
         const token = localStorage.getItem("token");
 
         if (!savedUser || savedUser === "undefined" || !token) {
-            setUser(null);
+            syncUser(null);
             return;
         }
 
@@ -54,7 +56,7 @@ export default function Header() {
                 localStorage.removeItem("user");
                 localStorage.removeItem("token");
                 document.cookie = "token=; Max-Age=0; path=/";
-                setUser(null);
+                syncUser(null);
                 return;
             }
 
@@ -62,19 +64,19 @@ export default function Header() {
             if (!parsedUser || typeof parsedUser !== "object") {
                 throw new Error("Invalid user data");
             }
-            setUser(parsedUser as AuthUser);
+            syncUser(parsedUser as AuthUser);
         } catch {
             localStorage.removeItem("user");
             localStorage.removeItem("token");
             document.cookie = "token=; Max-Age=0; path=/";
-            setUser(null);
+            syncUser(null);
         }
     }, [pathname]);
 
     useEffect(() => {
         const value = query.trim();
         if (!value) {
-            setResults([]);
+            queueMicrotask(() => setResults([]));
             return;
         }
         const timer = window.setTimeout(() => {

@@ -38,7 +38,7 @@ export default function RegisterPage() {
         confirmPassword: "",
     });
 
-    const [errors, setErrors] = useState<any>({});
+    const [errors, setErrors] = useState<Record<string, string>>({});
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         setFormData({
@@ -78,12 +78,14 @@ export default function RegisterPage() {
             } else {
                 alert(data.message || "Đăng ký thất bại");
             }
-        } catch (err: any) {
-            if (err.inner) {
-                const newErrors: any = {};
+        } catch (err: unknown) {
+            if (err instanceof yup.ValidationError) {
+                const newErrors: Record<string, string> = {};
 
-                err.inner.forEach((error: any) => {
-                    newErrors[error.path] = error.message;
+                err.inner.forEach((error) => {
+                    if (error.path) {
+                        newErrors[error.path] = error.message;
+                    }
                 });
 
                 setErrors(newErrors);

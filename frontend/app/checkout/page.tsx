@@ -76,7 +76,7 @@ export default function CheckoutPage() {
                 router.replace("/admin");
                 return;
             }
-            setShipping((current) => ({ ...current, name: user.name || user.username || "" }));
+            queueMicrotask(() => setShipping((current) => ({ ...current, name: user.name || user.username || "" })));
         } catch {
             localStorage.removeItem("user");
             router.replace("/login");

@@ -74,7 +74,7 @@ export default function AdminDashboardPage() {
     if (savedUser && savedUser !== "undefined") {
       try {
         const user = JSON.parse(savedUser);
-        setUserName(user.name || user.username || "bạn");
+        queueMicrotask(() => setUserName(user.name || user.username || "bạn"));
       } catch {
         localStorage.removeItem("user");
       }

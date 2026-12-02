@@ -87,11 +87,13 @@ export default function ProfilePage() {
                 router.replace("/admin");
                 return;
             }
-            setUser(parsed);
-            setForm({
-                username: parsed.username || parsed.name || "",
-                email: parsed.email || "",
-                address: parsed.address || "",
+            queueMicrotask(() => {
+                setUser(parsed);
+                setForm({
+                    username: parsed.username || parsed.name || "",
+                    email: parsed.email || "",
+                    address: parsed.address || "",
+                });
             });
 
             fetch(`${process.env.NEXT_PUBLIC_API_BASE}/api/orders/mine`, {

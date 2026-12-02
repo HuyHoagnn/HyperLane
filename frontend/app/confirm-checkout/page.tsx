@@ -89,7 +89,7 @@ export default function OrderSuccessPage() {
 
     const orders = JSON.parse(localStorage.getItem("orders") || "[]");
     if (Array.isArray(orders) && orders.length > 0) {
-      setOrder(orders[orders.length - 1]);
+      queueMicrotask(() => setOrder(orders[orders.length - 1]));
     }
   }, [dispatch, router]);
 

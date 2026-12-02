@@ -57,7 +57,8 @@ export default function ProductDetailPage({
     const savedUser = localStorage.getItem("user");
     if (!savedUser || savedUser === "undefined") return;
     try {
-      setIsAdmin(JSON.parse(savedUser).role === "admin");
+      const isAdminUser = JSON.parse(savedUser).role === "admin";
+      queueMicrotask(() => setIsAdmin(isAdminUser));
     } catch {
       localStorage.removeItem("user");
     }

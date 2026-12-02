@@ -26,8 +26,10 @@ export default function ReviewsSection() {
   };
 
   useEffect(() => {
-    setLoggedIn(Boolean(localStorage.getItem("token")));
-    loadReviews();
+    queueMicrotask(() => {
+      setLoggedIn(Boolean(localStorage.getItem("token")));
+      void loadReviews();
+    });
     const timer = window.setInterval(loadReviews, 10000);
     return () => window.clearInterval(timer);
   }, []);
