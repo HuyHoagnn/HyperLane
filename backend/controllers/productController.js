@@ -66,13 +66,24 @@ const syncVariants = async (product, variants, transaction) => {
         submittedIds.push(created.id);
     }
 
-    await Variant.destroy({
+    const obsoleteVariants = await Variant.findAll({
         where: {
             productId: product.id,
             id: { [require('sequelize').Op.notIn]: submittedIds.length ? submittedIds : [0] }
         },
         transaction
     });
+    for (const variant of obsoleteVariants) {
+        try {
+            await variant.destroy({ transaction });
+        } catch (err) {
+            if (err.name === 'SequelizeForeignKeyConstraintError') {
+                await variant.update({ stock: 0 }, { transaction });
+            } else {
+                throw err;
+            }
+        }
+    }
 };
 
 const getAllProducts = async (req, res, next) => {
@@ -120,7 +131,7 @@ const getProductById = async (req, res, next) => {
 const getRelatedProductsBySlug = async (req, res, next) => {
     try {
         const product = await Product.findOne({
-            where: { slug: req.params.slug },
+            where: { slug: req.params.slug, hidden: false },
             include: productIncludeOptions
         });
         if (!product) {
@@ -158,15 +169,12 @@ const getProductBySlug = async (req, res, next) => {
 const createProduct = async (req, res, next) => {
     const transaction = await sequelize.transaction();
     try {
-        const { name, slug, description, categoryId, tagIds, thumbnail, images, specs, hot, hidden, variants } = req.body;
+        const { name, slug, description, categoryId, thumbnail, images, specs, hot, hidden, variants } = req.body;
         const newProduct = await Product.create(
             { name, slug, description, categoryId, thumbnail, images, specs, hot, hidden: Boolean(hidden) },
             { transaction }
         );
 
-        if (Array.isArray(tagIds) && tagIds.length > 0) {
-            await newProduct.setTags(tagIds, { transaction });
-        }
         await syncVariants(newProduct, variants, transaction);
         await transaction.commit();
 
@@ -176,6 +184,7 @@ const createProduct = async (req, res, next) => {
 
         res.status(201).json(createdProduct);
     } catch (error) {
+        await transaction.rollback();
         next(error);
     }
 };
@@ -183,12 +192,12 @@ const createProduct = async (req, res, next) => {
 const updateProduct = async (req, res, next) => {
     const transaction = await sequelize.transaction();
     try {
-        const { name, slug, description, categoryId, tagIds, thumbnail, images, specs, hot, hidden, variants } = req.body;
+        const { name, slug, description, categoryId, thumbnail, images, specs, hot, hidden, variants } = req.body;
         const product = await Product.findByPk(req.params.id, { transaction });
 
         if (!product) {
             await transaction.rollback();
-            return res.status(404).send('Không tìm thấy sản phẩm để cập nhật');
+            return res.status(404).json({ message: 'Không tìm thấy sản phẩm để cập nhật' });
         }
 
         await product.update(
@@ -196,9 +205,6 @@ const updateProduct = async (req, res, next) => {
             { transaction }
         );
 
-        if (Array.isArray(tagIds)) {
-            await product.setTags(tagIds, { transaction });
-        }
         await syncVariants(product, variants, transaction);
         await transaction.commit();
 

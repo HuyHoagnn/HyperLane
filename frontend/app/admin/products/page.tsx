@@ -66,7 +66,7 @@ export default function AdminProductsPage() {
     if (res.ok) {
       setProducts((prev) => prev.map((item) => item.id === product.id ? { ...item, hidden: !product.hidden } : item));
     } else {
-      alert("Kh�ng th? thay d?i tr?ng th�i s?n ph?m");
+      alert("Không thể thay đổi trạng thái sản phẩm");
     }
   };
 

@@ -79,8 +79,11 @@ export default function AdminProductEditPage({
 
   useEffect(() => {
     if (!id) return;
-    // lấy sản phẩm theo id qua danh sách
-    fetch(`${API}/api/products`, { cache: "no-store" })
+    const token = localStorage.getItem("token") || "";
+    fetch(`${API}/api/products/admin`, {
+      cache: "no-store",
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    })
       .then((r) => r.json())
     .then((list: ProductResponse[]) => {
         const prod = list.find((p) => String(p.id) === id);

@@ -38,6 +38,9 @@ const chatWithGemini = async (req, res) => {
     if (!message) {
         return res.status(400).json({ message: 'Vui lòng nhập nội dung tin nhắn.' });
     }
+    if (message.length > 1000) {
+        return res.status(400).json({ message: 'Tin nhắn quá dài (tối đa 1000 ký tự).' });
+    }
 
     const history = Array.isArray(req.body?.history) ? req.body.history.slice(-8) : [];
 
@@ -59,7 +62,7 @@ const chatWithGemini = async (req, res) => {
                 .filter((item) => item && typeof item.text === 'string' && (item.role === 'user' || item.role === 'model'))
                 .map((item) => ({
                     role: item.role,
-                    parts: [{ text: item.text }]
+                    parts: [{ text: item.text.slice(0, 500) }]
                 })),
             {
                 role: 'user',
@@ -68,7 +71,7 @@ const chatWithGemini = async (req, res) => {
         ];
 
         const response = await ai.models.generateContent({
-            model: 'gemini-3.5-flash-lite',
+            model: process.env.GEMINI_MODEL || 'gemini-2.5-flash',
             contents,
             config: {
                 systemInstruction,

@@ -13,6 +13,7 @@ type Order = {
   id: number | string;
   total: number;
   status?: string;
+  paymentMethod?: string;
   createdAt?: string;
   date?: string;
   items: Array<{
@@ -34,6 +35,7 @@ export default function OrderSuccessPage() {
   const dispatch = useDispatch<AppDispatch>();
   const [order, setOrder] = useState<Order | null>(null);
   const [error, setError] = useState("");
+  const [emptyState, setEmptyState] = useState(false);
 
   useEffect(() => {
     const sessionId = new URLSearchParams(window.location.search).get("session_id");
@@ -76,6 +78,7 @@ export default function OrderSuccessPage() {
             ...result,
             id: result.id ?? (result as Order & { orderId?: number }).orderId!,
             status: result.status || "pending",
+            paymentMethod: "stripe",
           };
           localStorage.setItem("orders", JSON.stringify([...(Array.isArray(orders) ? orders : []), savedOrder]));
           dispatch(clearCart());
@@ -90,6 +93,8 @@ export default function OrderSuccessPage() {
     const orders = JSON.parse(localStorage.getItem("orders") || "[]");
     if (Array.isArray(orders) && orders.length > 0) {
       queueMicrotask(() => setOrder(orders[orders.length - 1]));
+    } else {
+      queueMicrotask(() => setEmptyState(true));
     }
   }, [dispatch, router]);
 
@@ -114,6 +119,25 @@ export default function OrderSuccessPage() {
     );
   }
 
+  if (emptyState) {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-neutral-50 px-6 text-neutral-950 dark:bg-[#111] dark:text-neutral-100">
+        <div className="w-full max-w-md border border-neutral-200 bg-white p-8 text-center shadow-sm dark:border-neutral-800 dark:bg-[#181818]">
+          <p className="text-lg font-medium">Chưa có thông tin đơn hàng gần đây</p>
+          <p className="mt-3 text-sm leading-6 text-neutral-500">Bạn có thể xem lại toàn bộ đơn hàng đã đặt trong trang hồ sơ cá nhân.</p>
+          <div className="mt-7 flex flex-col gap-3">
+            <Link href="/profile" className="w-full bg-black px-6 py-3 text-xs uppercase tracking-[0.18em] text-white transition hover:bg-neutral-700 dark:bg-white dark:text-black">
+              Xem lịch sử đơn hàng
+            </Link>
+            <Link href="/sanpham" className="w-full border border-neutral-300 px-6 py-3 text-xs uppercase tracking-[0.18em] transition hover:bg-black hover:text-white dark:border-neutral-700">
+              Tiếp tục mua sắm
+            </Link>
+          </div>
+        </div>
+      </main>
+    );
+  }
+
   if (!order) {
     return (
       <main className="flex min-h-screen items-center justify-center bg-neutral-50 px-6 text-neutral-950 dark:bg-[#111] dark:text-neutral-100">
@@ -133,10 +157,12 @@ export default function OrderSuccessPage() {
     delivering: "Đang giao",
     completed: "Hoàn tất",
   };
+  const isStripeOrder = order.paymentMethod === "stripe";
   const orderDate = order.date || (order.createdAt ? new Date(order.createdAt).toLocaleDateString("vi-VN") : "");
   const progressSteps = [
     { key: "pending", label: "Đã đặt hàng" },
     { key: "confirmed", label: "Đã xác nhận" },
+    { key: "shipping", label: "Giao hàng" },
     { key: "delivering", label: "Đang giao" },
     { key: "completed", label: "Hoàn tất" },
   ];
@@ -156,7 +182,9 @@ export default function OrderSuccessPage() {
         <section className="mb-8 border border-emerald-200 bg-emerald-50 px-6 py-5 dark:border-emerald-900 dark:bg-emerald-950/20 md:px-8">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <p className="text-sm font-medium text-emerald-900 dark:text-emerald-200">Thanh toán Stripe thành công</p>
+              <p className="text-sm font-medium text-emerald-900 dark:text-emerald-200">
+                {isStripeOrder ? "Thanh toán Stripe thành công" : "Đặt hàng thành công (COD)"}
+              </p>
               <p className="mt-1 text-sm text-emerald-800/70 dark:text-emerald-300/70">Đơn hàng của bạn đã được ghi nhận và đang chờ cửa hàng xác nhận.</p>
             </div>
             <span className="w-fit rounded-full bg-white px-4 py-2 text-xs font-medium text-emerald-700 shadow-sm dark:bg-emerald-950 dark:text-emerald-300">
@@ -170,7 +198,7 @@ export default function OrderSuccessPage() {
             <div><p className="text-[10px] uppercase tracking-[0.25em] text-neutral-400">Order journey</p><h2 className="mt-2 text-xl font-light">Theo dõi tiến trình</h2></div>
             <span className="text-xs text-neutral-400">{progressIndex + 1}/{progressSteps.length}</span>
           </div>
-          <div className="grid grid-cols-4 gap-2">
+          <div className="grid grid-cols-5 gap-2">
             {progressSteps.map((step, index) => {
               const active = index <= progressIndex;
               return <div key={step.key} className="relative text-center">
@@ -223,7 +251,7 @@ export default function OrderSuccessPage() {
             <p className="mb-6 text-[10px] uppercase tracking-[0.25em] text-neutral-500">Tóm tắt đơn hàng</p>
             <div className="space-y-4 text-sm">
               <div className="flex justify-between"><span className="text-neutral-500">Trạng thái</span><span>{statusLabel[order.status || "pending"] || "Chờ xác nhận"}</span></div>
-              <div className="flex justify-between"><span className="text-neutral-500">Thanh toán</span><span>Stripe</span></div>
+              <div className="flex justify-between"><span className="text-neutral-500">Thanh toán</span><span>{isStripeOrder ? "Stripe online" : "Thanh toán khi nhận hàng (COD)"}</span></div>
               <div className="flex justify-between border-t border-neutral-200 pt-5 text-lg dark:border-neutral-800"><span>Tổng cộng</span><span className="font-medium">{formatPrice(order.total)} ₫</span></div>
             </div>
             <div className="mt-8 border-t border-neutral-200 pt-7 dark:border-neutral-800">

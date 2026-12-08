@@ -53,9 +53,9 @@ const createCategory = async (req, res, next) => {
         });
         res.status(201).json(newCategory);
     } catch (error) {
-        if (error.name === 'SequelizeValidationError') {
+        if (error.name === 'SequelizeUniqueConstraintError') {
             return res.status(409).json({
-                message: 'Tên danh mục đã tồn tại',
+                message: 'Tên danh mục hoặc slug đã tồn tại',
                 param: 'name',
                 location: 'body'
             });
@@ -66,8 +66,15 @@ const createCategory = async (req, res, next) => {
 
 const updateCategory = async (req, res, next) => {
     try {
-        const updates = { ...req.body };
-        if (updates.name && !updates.slug) updates.slug = makeSlug(updates.name);
+        const updates = {};
+        if (typeof req.body?.name === 'string' && req.body.name.trim()) {
+            updates.name = req.body.name.trim();
+        }
+        if (typeof req.body?.slug === 'string' && req.body.slug.trim()) {
+            updates.slug = req.body.slug.trim();
+        } else if (updates.name) {
+            updates.slug = makeSlug(updates.name);
+        }
         const [updatedRows] = await Category.update(updates, {
             where: { id: req.params.id }
         });

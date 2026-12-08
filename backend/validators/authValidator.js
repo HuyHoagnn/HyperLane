@@ -48,8 +48,22 @@ const updateProfileValidationRules = () => {
     ];
 };
 
+const changePasswordValidationRules = () => {
+    return [
+        body('currentPassword')
+            .notEmpty().withMessage('Vui lòng nhập mật khẩu hiện tại')
+            .isString().withMessage('Mật khẩu hiện tại không hợp lệ'),
+        body('newPassword')
+            .notEmpty().withMessage('Vui lòng nhập mật khẩu mới')
+            .isLength({ min: 6 }).withMessage('Mật khẩu mới phải có ít nhất 6 ký tự')
+            .matches(/[A-Z]/).withMessage('Mật khẩu mới phải có ít nhất 1 chữ in hoa')
+            .matches(/[0-9]/).withMessage('Mật khẩu mới phải có ít nhất 1 chữ số')
+    ];
+};
+
 module.exports = {
     registerValidationRules,
     loginValidationRules,
-    updateProfileValidationRules
+    updateProfileValidationRules,
+    changePasswordValidationRules
 };

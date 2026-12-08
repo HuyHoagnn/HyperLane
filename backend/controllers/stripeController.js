@@ -66,35 +66,32 @@ exports.createCheckoutSession = async (req, res, next) => {
         const discount = discountCode
             ? await DiscountAmount.findOne({ where: { code: String(discountCode).trim().toUpperCase(), active: true } })
             : null;
-        if (discountCode && !discount) {
+        if (discountCode && (!discount || (discount.expiresAt && new Date(discount.expiresAt) < new Date()))) {
             return res.status(400).json({ message: 'Mã giảm giá không hợp lệ hoặc đã hết hạn' });
         }
         const discountValue = discount
-            ? Math.min(subtotal, Math.floor(subtotal * discount.percentage / 100) + discount.amount)
+            ? Math.min(subtotal, Math.floor(subtotal * (discount.percentage || 0) / 100) + (discount.amount || 0))
             : 0;
         const shippingFee = subtotal >= 500000 ? 0 : 30000;
-        if (shippingFee > 0) {
-            lineItems.push({
-                price_data: {
-                    currency: 'vnd',
-                    product_data: { name: 'Phí vận chuyển' },
-                    unit_amount: shippingFee
-                },
-                quantity: 1
-            });
-        }
 
         const appUrl = (process.env.FRONTEND_URL || 'http://localhost:3000').replace(/\/$/, '');
         const stripe = getStripeClient();
         let coupon;
-        if (discount?.percentage) {
-            coupon = await stripe.coupons.create({ percent_off: discount.percentage, duration: 'once' });
-        } else if (discount?.amount) {
-            coupon = await stripe.coupons.create({ amount_off: discount.amount, currency: 'vnd', duration: 'once' });
+        if (discountValue > 0) {
+            coupon = await stripe.coupons.create({ amount_off: discountValue, currency: 'vnd', duration: 'once' });
         }
         const session = await stripe.checkout.sessions.create({
             mode: 'payment',
             line_items: lineItems,
+            ...(shippingFee > 0 ? {
+                shipping_options: [{
+                    shipping_rate_data: {
+                        type: 'fixed_amount',
+                        fixed_amount: { amount: shippingFee, currency: 'vnd' },
+                        display_name: 'Phí vận chuyển tiêu chuẩn'
+                    }
+                }]
+            } : {}),
             ...(coupon ? { discounts: [{ coupon: coupon.id }] } : {}),
             customer_email: req.user.email,
             success_url: `${appUrl}/confirm-checkout?session_id={CHECKOUT_SESSION_ID}`,
@@ -185,7 +182,8 @@ exports.handleWebhook = async (req, res, next) => {
             process.env.STRIPE_WEBHOOK_SECRET
         );
     } catch (error) {
-        return res.status(400).json({ message: `Webhook không hợp lệ: ${error.message}` });
+        console.error('Stripe webhook signature error:', error.message);
+        return res.status(400).json({ message: 'Webhook không hợp lệ' });
     }
 
     if (event.type !== 'checkout.session.completed') {

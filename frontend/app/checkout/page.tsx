@@ -60,6 +60,7 @@ export default function CheckoutPage() {
     const [payments, setPayments] = useState<Payment[]>([]);
     const [paymentMethod, setPaymentMethod] = useState("");
     const [discountCode, setDiscountCode] = useState("");
+    const [appliedDiscountCode, setAppliedDiscountCode] = useState("");
     const [quote, setQuote] = useState<OrderQuote | null>(null);
     const [shipping, setShipping] = useState<Shipping>({ name: "", phone: "", address: "" });
 
@@ -145,7 +146,7 @@ export default function CheckoutPage() {
             },
             body: JSON.stringify({
                 items: cart.map((item) => ({ variantId: item.variantId, quantity: item.quantity })),
-                discountCode: discountCode.trim(),
+                discountCode: appliedDiscountCode,
             }),
             signal: controller.signal,
         }).then(async (response) => {
@@ -153,6 +154,7 @@ export default function CheckoutPage() {
             if (response.status === 401 || response.status === 403) {
                 localStorage.removeItem("user");
                 localStorage.removeItem("token");
+                document.cookie = "token=; Max-Age=0; path=/";
                 router.replace("/login");
                 return;
             }
@@ -167,7 +169,7 @@ export default function CheckoutPage() {
         });
 
         return () => controller.abort();
-    }, [cart, discountCode, loading, router]);
+    }, [cart, appliedDiscountCode, loading, router]);
 
     const updateShipping = (key: keyof Shipping, value: string) => {
         setShipping((current) => ({ ...current, [key]: value }));
@@ -218,7 +220,6 @@ export default function CheckoutPage() {
                     headers: {
                         "Content-Type": "application/json",
                         ...getAuthHeaders(token),
-                        ...getAuthHeaders(token),
                     },
                     body: JSON.stringify({
                         items: cart.map((item) => ({ variantId: item.variantId, quantity: item.quantity })),
@@ -227,7 +228,7 @@ export default function CheckoutPage() {
                             phone: shipping.phone.trim(),
                             address: shipping.address.trim(),
                         },
-                        discountCode: discountCode.trim(),
+                        discountCode: appliedDiscountCode,
                     }),
                 });
                 const stripeResult = await stripeResponse.json().catch(() => ({}));
@@ -259,7 +260,7 @@ export default function CheckoutPage() {
                         address: shipping.address.trim(),
                     },
                     items: cart.map((item) => ({ variantId: item.variantId, quantity: item.quantity })),
-                    discountCode: discountCode.trim(),
+                    discountCode: appliedDiscountCode,
                 }),
             });
             const result = await response.json().catch(() => ({}));
@@ -304,7 +305,37 @@ export default function CheckoutPage() {
                                 <Field label="Số điện thoại" value={shipping.phone} type="tel" onChange={(value) => updateShipping("phone", value)} />
                                 <div className="md:col-span-2"><Field label="Địa chỉ nhận hàng" value={shipping.address} multiline onChange={(value) => updateShipping("address", value)} /></div>
                             </div>
-                            <div className="mt-6"><Field label="Mã giảm giá (SAVE20 / SAVE30 / SAVE50)" value={discountCode} onChange={setDiscountCode} /></div>
+                            <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-end">
+                                <div className="flex-1">
+                                    <label className="block">
+                                        <span className="mb-2 block text-[10px] uppercase tracking-[0.2em] text-neutral-500">Mã giảm giá (không bắt buộc)</span>
+                                        <input
+                                            value={discountCode}
+                                            onChange={(event) => setDiscountCode(event.target.value.toUpperCase())}
+                                            placeholder="Nhập mã khuyến mãi..."
+                                            className="w-full border-b border-neutral-300 bg-transparent px-0 py-3 text-sm outline-none transition focus:border-black dark:border-neutral-700 dark:focus:border-white"
+                                        />
+                                    </label>
+                                </div>
+                                <div className="flex gap-2">
+                                    <button
+                                        type="button"
+                                        onClick={() => setAppliedDiscountCode(discountCode.trim())}
+                                        className="border border-black bg-black px-5 py-2.5 text-[11px] uppercase tracking-[0.18em] text-white transition hover:bg-neutral-800 dark:border-white dark:bg-white dark:text-black"
+                                    >
+                                        Áp dụng
+                                    </button>
+                                    {appliedDiscountCode && (
+                                        <button
+                                            type="button"
+                                            onClick={() => { setDiscountCode(""); setAppliedDiscountCode(""); }}
+                                            className="border border-neutral-300 px-4 py-2.5 text-[11px] uppercase tracking-[0.18em] text-neutral-600 transition hover:border-black hover:text-black dark:border-neutral-700 dark:text-neutral-300"
+                                        >
+                                            Bỏ mã
+                                        </button>
+                                    )}
+                                </div>
+                            </div>
                         </section>
 
                         <section className="border border-neutral-200 bg-white p-7 dark:border-neutral-800 dark:bg-[#181818] md:p-10">
@@ -313,7 +344,7 @@ export default function CheckoutPage() {
                                 {payments.map((payment) => (
                                     <label key={payment.id} className={`flex cursor-pointer items-center justify-between border p-5 transition ${paymentMethod === payment.id ? "border-black dark:border-white" : "border-neutral-200 dark:border-neutral-700"}`}>
                                         <span className="flex items-center gap-4"><input type="radio" name="payment" checked={paymentMethod === payment.id} onChange={() => setPaymentMethod(payment.id)} /> <span className="text-sm">{payment.name}</span></span>
-                                        <span className="text-xs text-neutral-400">{payment.type === "cash" ? "COD" : payment.type === "bank" ? "BANK" : "QR"}</span>
+                                        <span className="text-xs text-neutral-400">{payment.type === "cash" ? "COD" : payment.type === "stripe" ? "STRIPE" : payment.type === "bank" ? "BANK" : "QR"}</span>
                                     </label>
                                 ))}
                             </div>
@@ -383,7 +414,7 @@ function createLocalOrder(
         ...shipping,
         items,
         total,
-        paymentMethod: "cod",
+        paymentMethod: paymentMethod || "cod",
         status: "pending",
         createdAt: new Date().toISOString(),
         date: new Date().toLocaleDateString("vi-VN"),

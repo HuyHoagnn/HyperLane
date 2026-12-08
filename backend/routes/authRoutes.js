@@ -5,7 +5,8 @@ const handleValidationErrors = require('../middlewares/validationErrorHandler');
 const {
     registerValidationRules,
     loginValidationRules,
-    updateProfileValidationRules
+    updateProfileValidationRules,
+    changePasswordValidationRules
 } = require('../validators/authValidator');
 const authenticateToken = require('../middlewares/authenticateToken');
 const { uploadSingleImage } = require('../middlewares/uploadMiddleware');
@@ -35,6 +36,8 @@ router.patch('/me',
 
 router.patch('/change-password',
     authenticateToken,
+    changePasswordValidationRules(),
+    handleValidationErrors,
     authController.changePassword);
 
 

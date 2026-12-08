@@ -26,6 +26,7 @@ export interface Product {
     description: string;
     categoryId?: number;
     thumbnail: string;
+    images?: string[];
     category: Category;
     variants: ProductVariant[];
     hot?: boolean;
@@ -39,8 +40,8 @@ export interface Category {
 
 export interface ProductVariant {
     id: string;
-    size: string;
-    color: string;
+    size: string | { id?: number | string; name: string };
+    color: string | { id?: number | string; name: string };
     price: number;
     stock: number;
 }

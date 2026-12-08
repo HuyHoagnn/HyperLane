@@ -3,9 +3,10 @@
 import Link from "next/link";
 import { useState, useEffect } from "react";
 import { usePathname } from "next/navigation";
-import { useSelector } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
 import { jwtDecode } from "jwt-decode";
-import { RootState } from "../store/store";
+import { AppDispatch, RootState } from "../store/store";
+import { openCartDrawer } from "../store/cartSlice";
 import { useTheme } from "../context/ThemeContext";
 import { Search, X } from "lucide-react";
 
@@ -24,6 +25,7 @@ export default function Header() {
     const [results, setResults] = useState<{ id: string; name: string; slug: string; thumbnail?: string }[]>([]);
 
     const pathname = usePathname();
+    const dispatch = useDispatch<AppDispatch>();
     const cart = useSelector((state: RootState) => state.cart.items);
     const { theme, toggleTheme } = useTheme();
     const isAdminArea = pathname.startsWith("/admin");
@@ -91,6 +93,8 @@ export default function Header() {
     const logout = () => {
         localStorage.removeItem("user");
         localStorage.removeItem("token");
+        document.cookie = "token=; Max-Age=0; path=/";
+        window.dispatchEvent(new Event("userChanged"));
 
         setUser(null);
 
@@ -146,9 +150,11 @@ export default function Header() {
                         </button>
 
                         {!isAdminArea && !isAdminUser && (
-                            <Link
-                                href={user ? "/cart" : "/login"}
-                                className="relative text-neutral-500 hover:text-black transition"
+                            <button
+                                type="button"
+                                onClick={() => dispatch(openCartDrawer())}
+                                aria-label="Mở giỏ hàng"
+                                className="relative text-neutral-500 hover:text-black dark:hover:text-white transition"
                             >
                                 <svg
                                     className="w-6 h-6"
@@ -162,11 +168,11 @@ export default function Header() {
                                     <path d="M1 1h4l2.68 13.39a2 2 0 002 1.61h9.72a2 2 0 002-1.61L23 6H6" />
                                 </svg>
                                 {totalItems > 0 && (
-                                    <span className="absolute -top-2 -right-2 bg-black text-white text-xs rounded-full px-2">
+                                    <span className="absolute -top-2 -right-2 bg-black text-white dark:bg-white dark:text-black text-[10px] font-medium rounded-full min-w-[20px] h-5 flex items-center justify-center px-1.5">
                                         {totalItems}
                                     </span>
                                 )}
-                            </Link>
+                            </button>
                         )}
 
                         {user ? (
@@ -198,15 +204,34 @@ export default function Header() {
                         )}
                     </div>
 
-                    <button
-                        className="md:hidden text-2xl"
-                        onClick={() =>
-                            setOpen(!open)
-                        }
-                        aria-label="Mở menu"
-                    >
-                        {open ? "✕" : "☰"}
-                    </button>
+                    <div className="flex items-center gap-4 md:hidden">
+                        {!isAdminArea && !isAdminUser && (
+                            <button
+                                type="button"
+                                onClick={() => dispatch(openCartDrawer())}
+                                aria-label="Mở giỏ hàng"
+                                className="relative text-neutral-700 dark:text-neutral-200"
+                            >
+                                <svg className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24">
+                                    <circle cx="9" cy="21" r="1" />
+                                    <circle cx="20" cy="21" r="1" />
+                                    <path d="M1 1h4l2.68 13.39a2 2 0 002 1.61h9.72a2 2 0 002-1.61L23 6H6" />
+                                </svg>
+                                {totalItems > 0 && (
+                                    <span className="absolute -right-2 -top-2 flex h-5 min-w-[20px] items-center justify-center rounded-full bg-black px-1 text-[10px] font-medium text-white dark:bg-white dark:text-black">
+                                        {totalItems}
+                                    </span>
+                                )}
+                            </button>
+                        )}
+                        <button
+                            className="text-2xl"
+                            onClick={() => setOpen(!open)}
+                            aria-label="Mở menu"
+                        >
+                            {open ? "✕" : "☰"}
+                        </button>
+                    </div>
                 </div>
 
                 {/* MOBILE MENU */}
@@ -218,7 +243,7 @@ export default function Header() {
                             <Link href="/about" onClick={() => setOpen(false)}>Giới Thiệu</Link>
                             <Link href="/contact" onClick={() => setOpen(false)}>Liên Hệ</Link>
                             {!isAdminArea && !isAdminUser && (
-                                <Link href={user ? "/cart" : "/login"} onClick={() => setOpen(false)}>Giỏ Hàng</Link>
+                                <Link href="/cart" onClick={() => setOpen(false)}>Giỏ Hàng ({totalItems})</Link>
                             )}
                             <button
                                 type="button"

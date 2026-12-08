@@ -116,7 +116,7 @@ exports.updateMe = async (req, res, next) => {
             updates.email = normalizedEmail;
         }
         if (address !== undefined) {
-            updates.address = address.trim();
+            updates.address = typeof address === 'string' ? address.trim() : '';
         }
 
         if (Object.keys(updates).length > 0) {

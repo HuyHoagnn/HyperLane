@@ -185,7 +185,7 @@ export default function ProfilePage() {
         try {
             const response = await fetch(`${process.env.NEXT_PUBLIC_API_BASE}/api/auth/change-password`, {
                 method: "PATCH",
-                headers: { "Content-Type": "application/json", Authorization: `******"token") || ""}` },
+                headers: { "Content-Type": "application/json", Authorization: `Bearer ${localStorage.getItem("token") || ""}` },
                 body: JSON.stringify(passwordForm),
             });
             const data = await response.json().catch(() => ({}));
@@ -210,7 +210,7 @@ export default function ProfilePage() {
         try {
             const response = await fetch(`${process.env.NEXT_PUBLIC_API_BASE}/api/auth/update-my-avatar`, {
                 method: "PATCH",
-                headers: { Authorization: `******"token") || ""}` },
+                headers: { Authorization: `Bearer ${localStorage.getItem("token") || ""}` },
                 body,
             });
             const data = await response.json().catch(() => ({}));
@@ -230,6 +230,8 @@ export default function ProfilePage() {
     const handleLogout = () => {
         localStorage.removeItem("user");
         localStorage.removeItem("token");
+        document.cookie = "token=; Max-Age=0; path=/";
+        window.dispatchEvent(new Event("userChanged"));
         router.push("/login");
     };
 
@@ -238,7 +240,7 @@ export default function ProfilePage() {
             method: "PATCH",
             headers: {
                 "Content-Type": "application/json",
-                Authorization: `******"token") || ""}`,
+                Authorization: `Bearer ${localStorage.getItem("token") || ""}`,
             },
         });
         const data = await response.json().catch(() => ({}));
@@ -360,7 +362,7 @@ export default function ProfilePage() {
                             </div>
                         ) : (
                             <div className="space-y-4">
-                                {orders.slice(0, 6).map((order) => (
+                                {orders.map((order) => (
                                     <div key={order.id} role="button" tabIndex={0} onClick={() => setSelectedOrder(order)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") setSelectedOrder(order); }} className="block w-full cursor-pointer border border-neutral-200 bg-white p-6 text-left transition hover:border-black dark:border-neutral-800 dark:bg-[#181818] dark:hover:border-white">
                                         <div className="flex flex-wrap items-start justify-between gap-4">
                                             <div>
@@ -374,7 +376,7 @@ export default function ProfilePage() {
                                             <span className="text-lg">{formatPrice(Number(order.total) || 0)}₫</span>
                                         </div>
                                         {["pending", "confirmed"].includes(order.status || "") && (
-                                            <button type="button" onClick={() => handleCancelOrder(order.id)} className="mt-4 text-xs uppercase tracking-[0.16em] text-red-500 underline underline-offset-4">
+                                            <button type="button" onClick={(event) => { event.stopPropagation(); void handleCancelOrder(order.id); }} className="mt-4 text-xs uppercase tracking-[0.16em] text-red-500 underline underline-offset-4">
                                                 Hủy đơn hàng
                                             </button>
                                         )}

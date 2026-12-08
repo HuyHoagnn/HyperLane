@@ -71,7 +71,7 @@ export default async function Home() {
         <SectionHeading eyebrow="Khám phá theo phong cách" title="Bộ sưu tập dành cho bạn" />
         <div className="grid gap-5 md:grid-cols-3">
           {categorySections.map((category) => (
-            <Link key={category.id} href="/sanpham" className="group relative aspect-[4/5] overflow-hidden bg-neutral-200">
+            <Link key={category.id} href={`/sanpham?category=${category.id}`} className="group relative aspect-[4/5] overflow-hidden bg-neutral-200">
               <img src={category.image} alt={category.label} className="h-full w-full object-cover transition duration-700 group-hover:scale-105" />
               <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-black/10 to-transparent" />
               <div className="absolute bottom-0 left-0 p-7 text-white">

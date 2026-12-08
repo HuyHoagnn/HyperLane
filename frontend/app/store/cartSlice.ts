@@ -19,9 +19,10 @@ export type CartItemInput = Omit<CartItem, "quantity"> & {
 
 type CartState = {
   items: CartItem[];
+  drawerOpen: boolean;
 };
 
-const initialState: CartState = { items: [] };
+const initialState: CartState = { items: [], drawerOpen: false };
 
 const normalizeItem = (item: CartItemInput): CartItem => ({
   ...item,
@@ -83,6 +84,15 @@ const cartSlice = createSlice({
     clearCart: (state) => {
       state.items = [];
     },
+    openCartDrawer: (state) => {
+      state.drawerOpen = true;
+    },
+    closeCartDrawer: (state) => {
+      state.drawerOpen = false;
+    },
+    toggleCartDrawer: (state) => {
+      state.drawerOpen = !state.drawerOpen;
+    },
   },
 });
 
@@ -93,6 +103,9 @@ export const {
   updateStock,
   hydrateCart,
   clearCart,
+  openCartDrawer,
+  closeCartDrawer,
+  toggleCartDrawer,
 } = cartSlice.actions;
 
 export default cartSlice.reducer;

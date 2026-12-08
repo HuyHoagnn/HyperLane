@@ -6,10 +6,16 @@ import { RootState, AppDispatch } from "../store/store";
 import { removeFromCart, updateQuantity } from "../store/cartSlice";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { Truck } from "lucide-react";
+import { useToast } from "../context/ToastContext";
 import { formatPrice } from "@/utils/formatPrice";
+
+const FREE_SHIPPING_THRESHOLD = 500000;
+const STANDARD_SHIPPING_FEE = 30000;
 
 export default function CartPage() {
   const router = useRouter();
+  const { showToast } = useToast();
 
   const [loading, setLoading] =
     useState(true);
@@ -21,22 +27,15 @@ export default function CartPage() {
     const user =
       localStorage.getItem("user");
 
-    if (
-      !user ||
-      user === "undefined"
-    ) {
-      router.replace("/login");
-      return;
-    }
-
-    try {
-      if (JSON.parse(user).role === "admin") {
-      router.replace("/admin");
-      return;
+    if (user && user !== "undefined") {
+      try {
+        if (JSON.parse(user).role === "admin") {
+          router.replace("/admin");
+          return;
+        }
+      } catch {
+        localStorage.removeItem("user");
       }
-    } catch {
-      router.replace("/login");
-      return;
     }
 
     queueMicrotask(() => setLoading(false));
@@ -45,15 +44,30 @@ export default function CartPage() {
   if (loading) {
     return (
       <div className="h-screen flex items-center justify-center">
-        Đang kiểm tra đăng nhập...
+        Đang tải giỏ hàng...
       </div>
     );
   }
-  const total = cart.reduce(
+  const subtotal = cart.reduce(
     (sum, item) =>
       sum + item.price * item.quantity,
     0
   );
+  const shippingFee = subtotal >= FREE_SHIPPING_THRESHOLD ? 0 : STANDARD_SHIPPING_FEE;
+  const remainingForFreeShip = Math.max(0, FREE_SHIPPING_THRESHOLD - subtotal);
+  const freeShipProgress = Math.min(100, Math.round((subtotal / FREE_SHIPPING_THRESHOLD) * 100));
+  const total = subtotal + shippingFee;
+
+  const handleCheckout = () => {
+    const savedUser = localStorage.getItem("user");
+    const token = localStorage.getItem("token");
+    if (!savedUser || savedUser === "undefined" || !token) {
+      showToast("Vui lòng đăng nhập để tiến hành thanh toán", "info");
+      router.push("/login");
+      return;
+    }
+    router.push("/checkout");
+  };
 
   if (cart.length === 0) {
     return (
@@ -156,21 +170,44 @@ export default function CartPage() {
 
         {/* Tổng đơn hàng */}
         <div className="border border-neutral-200 p-10 h-fit sticky top-28">
-          <h2 className="text-2xl font-light uppercase mb-8">
+          <h2 className="text-2xl font-light uppercase mb-6">
             Đơn Hàng Của Bạn
           </h2>
+
+          <div className="mb-6 rounded-xl border border-neutral-200 bg-neutral-50 p-4 dark:border-neutral-800 dark:bg-[#181818]">
+            <div className="mb-2 flex items-center gap-2 text-xs">
+              <Truck size={15} className={remainingForFreeShip === 0 ? "text-emerald-600" : "text-neutral-500"} />
+              {remainingForFreeShip > 0 ? (
+                <span>
+                  Mua thêm <strong>{formatPrice(remainingForFreeShip)}₫</strong> để được <strong>Freeship</strong>
+                </span>
+              ) : (
+                <span className="font-medium text-emerald-700 dark:text-emerald-400">
+                  Bạn đã đạt điều kiện Miễn phí vận chuyển!
+                </span>
+              )}
+            </div>
+            <div className="h-1.5 w-full overflow-hidden rounded-full bg-neutral-200 dark:bg-neutral-700">
+              <div
+                className={`h-full rounded-full transition-all duration-300 ${
+                  remainingForFreeShip === 0 ? "bg-emerald-600" : "bg-black dark:bg-white"
+                }`}
+                style={{ width: `${freeShipProgress}%` }}
+              />
+            </div>
+          </div>
 
           <div className="space-y-4">
             <div className="flex justify-between">
               <span>Tạm tính</span>
               <span>
-                {formatPrice(total)}₫
+                {formatPrice(subtotal)}₫
               </span>
             </div>
 
             <div className="flex justify-between">
               <span>Vận chuyển</span>
-              <span>Miễn phí</span>
+              <span>{shippingFee === 0 ? "Miễn phí" : `${formatPrice(shippingFee)}₫`}</span>
             </div>
           </div>
 
@@ -182,10 +219,8 @@ export default function CartPage() {
           </div>
 
           <button
-            onClick={() =>
-              router.push("/checkout")
-            }
-            className="w-full mt-8 bg-black text-white py-4"
+            onClick={handleCheckout}
+            className="w-full mt-8 bg-black text-white py-4 text-xs uppercase tracking-[0.2em] transition hover:bg-neutral-800 dark:bg-white dark:text-black"
           >
             Thanh Toán
           </button>

@@ -82,6 +82,7 @@ export default function LoginPage() {
                 );
 
                 localStorage.removeItem("cart");
+                window.dispatchEvent(new Event("userChanged"));
 
                 router.push(
                     user.role === "admin"

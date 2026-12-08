@@ -2,10 +2,9 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
 import { formatPrice } from "@/utils/formatPrice";
 import { useDispatch, useSelector } from "react-redux";
-import { addToCart } from "../../store/cartSlice";
+import { addToCart, openCartDrawer } from "../../store/cartSlice";
 import { AppDispatch, RootState } from "../../store/store";
 import { useToast } from "../../context/ToastContext";
 
@@ -39,7 +38,6 @@ export default function ProductDetailPage({
 }: {
   params: Promise<{ slug: string }>;
 }) {
-  const router = useRouter();
   const dispatch = useDispatch<AppDispatch>();
   const cart = useSelector((state: RootState) => state.cart.items);
   const { showToast } = useToast();
@@ -145,11 +143,6 @@ export default function ProductDetailPage({
 
   const handleAddToCart = () => {
     if (!product || !selectedVariant) return;
-    const user = localStorage.getItem("user");
-    if (!user || user === "undefined") {
-      router.push("/login");
-      return;
-    }
     const id = `${product.id}-${selectedVariant.id}`;
     const existing = cart.find((item) => item.id === id);
     if (existing && existing.quantity >= selectedVariant.stock) {
@@ -169,6 +162,7 @@ export default function ProductDetailPage({
       stock: selectedVariant.stock,
       quantity,
     }));
+    dispatch(openCartDrawer());
     showToast(
       existing ? `Đã cập nhật "${product.name}" trong giỏ hàng` : `Đã thêm "${product.name}" vào giỏ hàng`,
       existing ? "info" : "success"

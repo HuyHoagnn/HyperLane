@@ -55,7 +55,7 @@ export default function AdminDashboardPage() {
 
     const headers = { Authorization: `Bearer ${token}` };
     Promise.all([
-      fetch(`${API}/api/products`).then((response) => (response.ok ? response.json() : [])),
+      fetch(`${API}/api/products/admin`, { headers }).then((response) => (response.ok ? response.json() : [])),
       fetch(`${API}/api/orders/admin`, { headers }).then((response) => (response.ok ? response.json() : [])),
       fetch(`${API}/api/orders/admin/revenue`, { headers }).then((response) => (response.ok ? response.json() : null)),
     ]).then(([productData, orderData, revenueData]) => {

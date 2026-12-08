@@ -24,6 +24,8 @@ type Product = {
   slug: string;
   description: string;
   thumbnail: string;
+  images?: string[];
+  hot?: boolean;
   category: Category;
   variants: Variant[];
 };
@@ -73,6 +75,13 @@ export default function ProductsPage() {
 
   useEffect(() => {
     queueMicrotask(() => {
+      if (typeof window !== "undefined") {
+        const params = new URLSearchParams(window.location.search);
+        const urlCategory = params.get("category");
+        const urlSearch = params.get("q");
+        if (urlCategory) setCategory(urlCategory);
+        if (urlSearch) setSearch(urlSearch);
+      }
       void loadProducts();
     });
   }, []);

@@ -15,7 +15,7 @@ const asText = (value: unknown) =>
     ? String((value as { name?: unknown }).name || "")
     : String(value || "");
 
-const parseCart = (value: string, userId: string): CartItem[] => {
+const parseCart = (value: string): CartItem[] => {
   const parsed: unknown = JSON.parse(value);
   if (!Array.isArray(parsed)) throw new Error("Invalid cart format");
 
@@ -40,11 +40,29 @@ const parseCart = (value: string, userId: string): CartItem[] => {
     .filter((item) => item.stock > 0 || item.quantity > 0);
 };
 
+const mergeCarts = (base: CartItem[], incoming: CartItem[]): CartItem[] => {
+  const merged = new Map<string, CartItem>();
+  base.forEach((item) => merged.set(item.id, { ...item }));
+  incoming.forEach((item) => {
+    const existing = merged.get(item.id);
+    if (existing) {
+      merged.set(item.id, {
+        ...existing,
+        stock: item.stock,
+        quantity: Math.min(existing.quantity + item.quantity, Math.max(existing.stock, item.stock)),
+      });
+    } else {
+      merged.set(item.id, { ...item });
+    }
+  });
+  return Array.from(merged.values());
+};
+
 export default function CartPersistence({ children }: { children: React.ReactNode }) {
   const dispatch = useDispatch<AppDispatch>();
   const cart = useSelector((state: RootState) => state.cart.items);
   const [mounted, setMounted] = useState(false);
-  const [currentUserId, setCurrentUserId] = useState<string | null>(null);
+  const [storageKey, setStorageKey] = useState<string | null>(null);
   const userKeyRef = useRef<string | null | undefined>(undefined);
 
   useEffect(() => {
@@ -58,29 +76,60 @@ export default function CartPersistence({ children }: { children: React.ReactNod
       }
 
       const userId = user?.id ? String(user.id) : null;
-      const userKey = user?.role === "admin" ? "admin" : userId ? `user:${userId}` : null;
+      const userKey = user?.role === "admin" ? "admin" : userId ? `user:${userId}` : "guest";
       if (userKey === userKeyRef.current) return;
       userKeyRef.current = userKey;
 
-      if (!userId || user?.role === "admin") {
-        setCurrentUserId(null);
+      if (user?.role === "admin") {
+        setStorageKey(null);
         dispatch(hydrateCart([]));
         return;
       }
 
-      setCurrentUserId(userId);
-      const savedCart = localStorage.getItem(`cart_${userId}`);
-      if (!savedCart) {
-        dispatch(hydrateCart([]));
+      if (!userId) {
+        setStorageKey("cart_guest");
+        const guestCartRaw = localStorage.getItem("cart_guest");
+        if (!guestCartRaw) {
+          dispatch(hydrateCart([]));
+          return;
+        }
+        try {
+          dispatch(hydrateCart(parseCart(guestCartRaw)));
+        } catch {
+          localStorage.removeItem("cart_guest");
+          dispatch(hydrateCart([]));
+        }
         return;
       }
 
-      try {
-        dispatch(hydrateCart(parseCart(savedCart, userId)));
-      } catch {
-        localStorage.removeItem(`cart_${userId}`);
-        dispatch(hydrateCart([]));
+      const nextKey = `cart_${userId}`;
+      setStorageKey(nextKey);
+
+      let userItems: CartItem[] = [];
+      const savedCart = localStorage.getItem(nextKey);
+      if (savedCart) {
+        try {
+          userItems = parseCart(savedCart);
+        } catch {
+          localStorage.removeItem(nextKey);
+        }
       }
+
+      const guestCartRaw = localStorage.getItem("cart_guest");
+      if (guestCartRaw) {
+        try {
+          const guestItems = parseCart(guestCartRaw);
+          if (guestItems.length > 0) {
+            userItems = mergeCarts(userItems, guestItems);
+            localStorage.setItem(nextKey, JSON.stringify(userItems));
+          }
+        } catch {
+          // ignore malformed guest cart
+        }
+        localStorage.removeItem("cart_guest");
+      }
+
+      dispatch(hydrateCart(userItems));
     };
 
     queueMicrotask(() => {
@@ -89,19 +138,21 @@ export default function CartPersistence({ children }: { children: React.ReactNod
     });
     window.addEventListener("storage", loadCartForUser);
     window.addEventListener("focus", loadCartForUser);
+    window.addEventListener("userChanged", loadCartForUser);
     return () => {
       window.removeEventListener("storage", loadCartForUser);
       window.removeEventListener("focus", loadCartForUser);
+      window.removeEventListener("userChanged", loadCartForUser);
     };
   }, [dispatch]);
 
   useEffect(() => {
-    if (!mounted || !currentUserId) return;
-    localStorage.setItem(`cart_${currentUserId}`, JSON.stringify(cart));
-  }, [cart, currentUserId, mounted]);
+    if (!mounted || !storageKey) return;
+    localStorage.setItem(storageKey, JSON.stringify(cart));
+  }, [cart, storageKey, mounted]);
 
   useEffect(() => {
-    if (!mounted || !currentUserId) return;
+    if (!mounted || !storageKey) return;
 
     const refreshStock = async () => {
       try {
@@ -123,7 +174,7 @@ export default function CartPersistence({ children }: { children: React.ReactNod
     };
 
     refreshStock();
-  }, [currentUserId, dispatch, mounted]);
+  }, [storageKey, dispatch, mounted]);
 
   return <>{children}</>;
 }

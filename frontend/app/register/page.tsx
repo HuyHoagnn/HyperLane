@@ -39,6 +39,8 @@ export default function RegisterPage() {
     });
 
     const [errors, setErrors] = useState<Record<string, string>>({});
+    const [showSuccessModal, setShowSuccessModal] = useState(false);
+    const [submitError, setSubmitError] = useState("");
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         setFormData({
@@ -54,6 +56,7 @@ export default function RegisterPage() {
             await schema.validate(formData, { abortEarly: false });
 
             setErrors({});
+            setSubmitError("");
 
             const res = await fetch(
                 `${process.env.NEXT_PUBLIC_API_BASE}/api/auth/register`,
@@ -73,10 +76,9 @@ export default function RegisterPage() {
             const data = await res.json();
 
             if (res.ok) {
-                alert("Đăng ký thành công");
-                router.push("/login");
+                setShowSuccessModal(true);
             } else {
-                alert(data.message || "Đăng ký thất bại");
+                setSubmitError(data.message || "Đăng ký thất bại");
             }
         } catch (err: unknown) {
             if (err instanceof yup.ValidationError) {
@@ -90,7 +92,7 @@ export default function RegisterPage() {
 
                 setErrors(newErrors);
             } else {
-                alert("Có lỗi xảy ra");
+                setSubmitError("Có lỗi xảy ra, vui lòng thử lại sau.");
             }
         }
     };
@@ -208,6 +210,12 @@ export default function RegisterPage() {
                             </p>
                         </div>
 
+                        {submitError && (
+                            <p className="rounded-lg bg-red-50 px-4 py-3 text-xs text-red-600 dark:bg-red-950/40 dark:text-red-400">
+                                {submitError}
+                            </p>
+                        )}
+
                         <button
                             type="submit"
                             className="w-full bg-black text-white py-4 uppercase tracking-[0.2em] text-sm hover:bg-neutral-800 transition"
@@ -227,6 +235,37 @@ export default function RegisterPage() {
                     </p>
                 </div>
             </div>
+            {showSuccessModal && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs">
+                    <div className="w-full max-w-sm rounded-3xl border border-neutral-200 bg-white p-8 text-center shadow-2xl dark:border-neutral-800 dark:bg-[#111]">
+                        <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400">
+                            <svg
+                                xmlns="http://www.w3.org/2000/svg"
+                                className="h-7 w-7"
+                                fill="none"
+                                viewBox="0 0 24 24"
+                                stroke="currentColor"
+                                strokeWidth={2.2}
+                            >
+                                <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+                            </svg>
+                        </div>
+                        <h2 className="text-xl font-semibold tracking-tight text-neutral-900 dark:text-white">
+                            Đăng ký thành công!
+                        </h2>
+                        <p className="mt-2 text-sm text-neutral-500 dark:text-neutral-400">
+                            Tài khoản HyperLane của bạn đã sẵn sàng. Hãy đăng nhập để bắt đầu mua sắm.
+                        </p>
+                        <button
+                            type="button"
+                            onClick={() => router.push("/login")}
+                            className="mt-6 w-full rounded-full bg-neutral-900 py-3 text-xs font-medium uppercase tracking-[0.18em] text-white transition hover:bg-neutral-700 dark:bg-white dark:text-black dark:hover:bg-neutral-200"
+                        >
+                            Đăng nhập ngay
+                        </button>
+                    </div>
+                </div>
+            )}
         </div>
     );
 }

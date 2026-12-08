@@ -6,6 +6,7 @@ import Header from "./components/header";
 import Footer from "./components/footer";
 import SiteBanner from "./components/siteBanner";
 import ChatWidget from "./components/ChatWidget";
+import MiniCartDrawer from "./components/MiniCartDrawer";
 import { ToastProvider } from "./context/ToastContext";
 import { ThemeProvider } from "./context/ThemeContext";
 import StoreProvider from "./store/StoreProvider";
@@ -49,6 +50,7 @@ export default function RootLayout({
                 </main>
 
                 <Footer />
+                <MiniCartDrawer />
                 <ChatWidget />
               </CartPersistence>
             </ToastProvider>

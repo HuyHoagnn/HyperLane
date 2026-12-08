@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { BarChart3, Boxes, LayoutDashboard, LogOut, Menu, Moon, Settings, ShoppingBag, Sun, Users, X } from "lucide-react";
+import { BarChart3, Boxes, LayoutDashboard, LogOut, Menu, Moon, ShoppingBag, Sun, Users, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useTheme } from "../../context/ThemeContext";
 
@@ -38,8 +38,17 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
   const logout = () => {
     localStorage.removeItem("user");
     localStorage.removeItem("token");
+    document.cookie = "token=; Max-Age=0; path=/";
+    window.dispatchEvent(new Event("userChanged"));
     router.push("/login");
   };
+
+  const todayLabel = new Intl.DateTimeFormat("vi-VN", {
+    weekday: "long",
+    day: "2-digit",
+    month: "long",
+    year: "numeric",
+  }).format(new Date());
 
   return (
     <div className="min-h-screen bg-[#f7f7f5] text-neutral-900 dark:bg-[#101010] dark:text-neutral-100">
@@ -80,7 +89,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
       <div className="lg:pl-72">
         <header className="sticky top-0 z-30 flex h-[76px] items-center justify-between border-b border-neutral-200/80 bg-[#f7f7f5]/90 px-6 backdrop-blur dark:border-neutral-800/80 dark:bg-[#101010]/90 lg:px-10">
           <button className="lg:hidden" onClick={() => setMobileOpen(true)} aria-label="Mở menu"><Menu size={22} /></button>
-          <div className="hidden text-xs uppercase tracking-[0.18em] text-neutral-400 sm:block">Thứ Sáu, 09 tháng 10, 2026</div>
+          <div className="hidden text-xs uppercase tracking-[0.18em] text-neutral-400 sm:block">{todayLabel}</div>
           <div className="ml-auto flex items-center gap-4">
             <div className="hidden text-right sm:block">
               <p className="text-sm">{user?.name || user?.username || "Quản trị viên"}</p>
