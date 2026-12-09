@@ -27,7 +27,7 @@ module.exports = (sequelize, DataTypes) => {
     }, {
         sequelize,
         modelName: 'User',
-        tableName: 'Users',
+        tableName: 'users',
         timestamps: true,
         // Ẩn trường pass word khi truy vấn dữ liệu
         defaultScope: {

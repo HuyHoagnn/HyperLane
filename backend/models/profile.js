@@ -17,7 +17,7 @@ module.exports = (sequelize, DataTypes) => {
     }, {
         sequelize,
         modelName: 'Profile',
-        tableName: 'Profiles',
+        tableName: 'profiles',
         timestamps: true
     });
     return Profile;
