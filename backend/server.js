@@ -22,6 +22,7 @@ const reviewRouter = require('./routes/reviewRoutes.js');
 const paymentRouter = require('./routes/paymentRoutes.js');
 const orderRouter = require('./routes/orderRoutes.js');
 const chatRouter = require('./routes/chatRoutes.js');
+const wishlistRouter = require('./routes/wishlistRoutes.js');
 const { handleWebhook } = require('./controllers/stripeController.js');
 
 app.use(cookieParser()); // Sử dụng cookie-parser để phân tích cookie
@@ -125,6 +126,7 @@ app.use('/api/reviews', reviewRouter);
 app.use('/api/payments', paymentRouter);
 app.use('/api/orders', orderRouter);
 app.use('/api/chat', chatRouter);
+app.use('/api/wishlist', wishlistRouter);
 app.post('/api/contact', (req, res) => {
     const name = typeof req.body?.name === 'string' ? req.body.name.trim() : '';
     const email = typeof req.body?.email === 'string' ? req.body.email.trim() : '';
@@ -157,6 +159,14 @@ db.sequelize.authenticate()
     }
 }))
 .then(() => db.Review.sync())
+.then(() => db.sequelize.query(
+    'ALTER TABLE Reviews ADD COLUMN productId INT NULL'
+).catch((error) => {
+    if (error.original?.errno !== 1060 && error.parent?.errno !== 1060) {
+        throw error;
+    }
+}))
+.then(() => db.Wishlist.sync())
 .then(() => db.DiscountAmount.sync())
 .then(() => db.Order.sync())
 .then(() => db.OrderItem.sync())

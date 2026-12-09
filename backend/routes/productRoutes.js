@@ -5,6 +5,8 @@ const { Op } = require('sequelize');
 const validationErrorHandler = require('../middlewares/validationErrorHandler');
 const authenticateToken = require('../middlewares/authenticateToken');
 const authorizeRole = require('../middlewares/authorizeRole');
+const { uploadSingleImage } = require('../middlewares/uploadMiddleware');
+const imageProcessingMiddleware = require('../middlewares/imageProcessingMiddleware');
 const {
     createProductValidatorRules,
     updateProductValidatorRules,
@@ -17,7 +19,8 @@ const {
     createProduct,
     getRelatedProductsBySlug,
     getProductBySlug,
-    updateProduct
+    updateProduct,
+    uploadProductImage
 } = require('../controllers/productController');
 
 router.use(express.json()); // Middleware để phân tích JSON body
@@ -35,6 +38,15 @@ router.get('/products/admin', authenticateToken, authorizeRole('admin'), (req, r
 });
 router.get('/products', getAllProducts);
 router.get('/products/options', getProductOptions);
+
+router.post(
+    '/products/upload-image',
+    authenticateToken,
+    authorizeRole('admin'),
+    uploadSingleImage('image'),
+    imageProcessingMiddleware.resizeImage,
+    uploadProductImage
+);
 
 // // Lấy chi tiết sản phẩm theo ID
 // router.get('/products/:id', commonIdValidatorRules(), validationErrorHandler, getProductById);

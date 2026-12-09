@@ -2,11 +2,13 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
+import { Heart } from "lucide-react";
 import { Product, ProductVariant } from "../types/types";
 import { useDispatch, useSelector } from "react-redux";
 import { addToCart, openCartDrawer } from "../store/cartSlice";
 import { AppDispatch, RootState } from "../store/store";
 import { useToast } from "../context/ToastContext";
+import { useWishlist } from "../context/WishlistContext";
 import { formatPrice } from "@/utils/formatPrice";
 
 const variantName = (value: unknown) =>
@@ -46,7 +48,9 @@ export default function ProductsCard({
   const dispatch = useDispatch<AppDispatch>();
   const cart = useSelector((state: RootState) => state.cart.items);
   const { showToast } = useToast();
+  const { isWishlisted, toggleWishlist } = useWishlist();
   const [isAdmin, setIsAdmin] = useState(false);
+  const saved = isWishlisted(product.id);
 
   const variants = useMemo(() => product.variants || [], [product.variants]);
 
@@ -186,6 +190,26 @@ export default function ProductsCard({
             </>
           )}
         </div>
+
+        {/* Wishlist Heart Button */}
+        {!isAdmin && (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              void toggleWishlist(product.id, product.name);
+            }}
+            aria-label={saved ? "Bỏ yêu thích" : "Thêm vào yêu thích"}
+            className={`absolute right-3.5 top-3.5 flex h-9 w-9 items-center justify-center rounded-full shadow-sm backdrop-blur-xs transition ${
+              saved
+                ? "bg-red-500 text-white"
+                : "bg-white/90 text-neutral-700 hover:bg-white hover:text-red-500 dark:bg-neutral-900/85 dark:text-neutral-200"
+            }`}
+          >
+            <Heart size={16} fill={saved ? "currentColor" : "none"} />
+          </button>
+        )}
 
         {/* Quick-Add Size Overlay on Hover */}
         {!isAdmin && totalStock > 0 && variantsForColor.length > 0 && (

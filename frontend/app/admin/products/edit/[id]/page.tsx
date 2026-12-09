@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import AdminShell from "../../../components/AdminShell";
+import ImageUploadButton from "../../../components/ImageUploadButton";
 
 const API = process.env.NEXT_PUBLIC_API_BASE;
 
@@ -209,7 +210,14 @@ export default function AdminProductEditPage({
             rows={3}
           />
         </div>
-        <Field label="Ảnh đại diện (URL)" value={thumbnail} onChange={setThumbnail} />
+        <div className="space-y-2">
+          <div className="flex items-end justify-between gap-3">
+            <div className="flex-1">
+              <Field label="Ảnh đại diện (URL)" value={thumbnail} onChange={setThumbnail} />
+            </div>
+            <ImageUploadButton label="Upload ảnh đại diện" onUploaded={setThumbnail} />
+          </div>
+        </div>
         {thumbnail && (
           <div className="overflow-hidden rounded-xl border border-neutral-200 bg-neutral-100 dark:border-neutral-700 dark:bg-neutral-800">
             <img
@@ -220,7 +228,13 @@ export default function AdminProductEditPage({
           </div>
         )}
         <div>
-          <label className="block text-sm mb-1">Các ảnh (mỗi dòng 1 URL)</label>
+          <div className="mb-1 flex items-center justify-between gap-3">
+            <label className="block text-sm">Các ảnh (mỗi dòng 1 URL)</label>
+            <ImageUploadButton
+              label="+ Upload thêm ảnh"
+              onUploaded={(url) => setImages((prev) => (prev.trim() ? `${prev.trim()}\n${url}` : url))}
+            />
+          </div>
           <textarea
             value={images}
             onChange={(e) => setImages(e.target.value)}

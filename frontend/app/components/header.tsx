@@ -8,7 +8,8 @@ import { jwtDecode } from "jwt-decode";
 import { AppDispatch, RootState } from "../store/store";
 import { openCartDrawer } from "../store/cartSlice";
 import { useTheme } from "../context/ThemeContext";
-import { Search, X } from "lucide-react";
+import { useWishlist } from "../context/WishlistContext";
+import { Heart, Search, X } from "lucide-react";
 
 type AuthUser = {
     id?: string | number;
@@ -28,6 +29,7 @@ export default function Header() {
     const dispatch = useDispatch<AppDispatch>();
     const cart = useSelector((state: RootState) => state.cart.items);
     const { theme, toggleTheme } = useTheme();
+    const { wishlistIds } = useWishlist();
     const isAdminArea = pathname.startsWith("/admin");
     const isAdminUser = user?.role === "admin";
 
@@ -150,6 +152,22 @@ export default function Header() {
                         </button>
 
                         {!isAdminArea && !isAdminUser && (
+                            <Link
+                                href="/wishlist"
+                                aria-label="Sản phẩm yêu thích"
+                                title="Sản phẩm yêu thích"
+                                className="relative text-neutral-500 hover:text-black dark:hover:text-white transition"
+                            >
+                                <Heart className="w-5 h-5" strokeWidth={1.8} />
+                                {wishlistIds.length > 0 && (
+                                    <span className="absolute -top-2 -right-2 bg-red-500 text-white text-[10px] font-medium rounded-full min-w-[18px] h-[18px] flex items-center justify-center px-1">
+                                        {wishlistIds.length}
+                                    </span>
+                                )}
+                            </Link>
+                        )}
+
+                        {!isAdminArea && !isAdminUser && (
                             <button
                                 type="button"
                                 onClick={() => dispatch(openCartDrawer())}
@@ -206,6 +224,22 @@ export default function Header() {
 
                     <div className="flex items-center gap-4 md:hidden">
                         {!isAdminArea && !isAdminUser && (
+                            <Link
+                                href="/wishlist"
+                                aria-label="Sản phẩm yêu thích"
+                                title="Sản phẩm yêu thích"
+                                className="relative text-neutral-500 hover:text-black dark:hover:text-white transition"
+                            >
+                                <Heart className="w-5 h-5" strokeWidth={1.8} />
+                                {wishlistIds.length > 0 && (
+                                    <span className="absolute -top-2 -right-2 bg-red-500 text-white text-[10px] font-medium rounded-full min-w-[18px] h-[18px] flex items-center justify-center px-1">
+                                        {wishlistIds.length}
+                                    </span>
+                                )}
+                            </Link>
+                        )}
+
+                        {!isAdminArea && !isAdminUser && (
                             <button
                                 type="button"
                                 onClick={() => dispatch(openCartDrawer())}
@@ -243,7 +277,10 @@ export default function Header() {
                             <Link href="/about" onClick={() => setOpen(false)}>Giới Thiệu</Link>
                             <Link href="/contact" onClick={() => setOpen(false)}>Liên Hệ</Link>
                             {!isAdminArea && !isAdminUser && (
-                                <Link href="/cart" onClick={() => setOpen(false)}>Giỏ Hàng ({totalItems})</Link>
+                                <>
+                                    <Link href="/wishlist" onClick={() => setOpen(false)}>Yêu Thích ({wishlistIds.length})</Link>
+                                    <Link href="/cart" onClick={() => setOpen(false)}>Giỏ Hàng ({totalItems})</Link>
+                                </>
                             )}
                             <button
                                 type="button"

@@ -24,8 +24,10 @@
   - **Chấm chọn màu (Color Swatches)** ngay trên thẻ sản phẩm.
   - **Quick-Add chọn nhanh Size** khi hover, hiển thị rõ size còn hàng / hết hàng và nhãn *Nổi bật / Sắp hết / Hết hàng*.
 - **Duyệt & tìm kiếm sản phẩm (`/sanpham`, `/sanpham/[slug]`)**:
-  - Tìm kiếm tức thì trên Header, lọc theo danh mục (hỗ trợ URL query `?category=` & `?q=`), mức giá, sắp xếp và phân trang.
-  - Trang chi tiết sản phẩm đầy đủ gallery ảnh, chọn biến thể màu sắc & kích cỡ theo tồn kho thực tế, sản phẩm liên quan.
+  - Tìm kiếm tức thì trên Header, lọc ở **Backend** theo danh mục, **Size**, **Màu sắc**, mức giá, **Chỉ hiện còn hàng**, sắp xếp và phân trang server-side (đồng bộ query lên URL + skeleton loading).
+  - Trang chi tiết sản phẩm đầy đủ gallery ảnh + **Lightbox phóng to toàn màn hình**, **chấm chọn màu**, **Size Guide Modal** (bảng quy đổi + gợi ý size theo chiều cao/cân nặng), nút **Mua ngay**, thanh Thêm giỏ dính đáy trên mobile, **Đánh giá theo từng sản phẩm** (điểm trung bình, biểu đồ sao, form gửi đánh giá) và **SEO `generateMetadata`** (OpenGraph).
+- **Danh sách Yêu thích — Wishlist (`/wishlist`)**:
+  - Lưu sản phẩm yêu thích trên cả tài khoản đăng nhập (MySQL `/api/wishlist`) lẫn khách vãng lai (`localStorage`), tích hợp nút trái tim trên `ProductCard`, trang chi tiết và icon badge trên Header.
 - **Guest Cart & Mini-Cart Drawer trượt ngang**:
   - Hỗ trợ **khách chưa đăng nhập thêm vào giỏ hàng** (`cart_guest`) và **tự động gộp giỏ hàng** khi đăng nhập.
   - Ngăn kéo **Mini-Cart trượt từ cạnh phải** với **thanh tiến trình Freeship** (Miễn phí vận chuyển cho đơn từ `500.000₫`, phí tiêu chuẩn `30.000₫`).
@@ -38,12 +40,12 @@
   - Xem lịch sử đơn hàng, theo dõi tiến trình giao hàng 5 bước và hủy đơn hàng (tự động hoàn lại tồn kho).
 - **Trợ lý AI HyperLane (`ChatWidget`)**:
   - Tích hợp Google Gemini AI tư vấn sản phẩm, báo giá, kiểm tra tồn kho thực tế từ MySQL và gắn link trực tiếp tới trang sản phẩm.
-- **Giao diện hiện đại**: Hỗ trợ Dark / Light mode, thiết kế responsive tối ưu cho cả desktop và mobile.
+- **Giao diện & Trang hỗ trợ đầy đủ**: Hỗ trợ Dark / Light mode, thiết kế responsive, đầy đủ các trang Chính sách (`/policy/privacy`, `/policy/refund`, `/policy/shipping`, `/policy/terms`), Hỗ trợ (`/help`, `/guide`, `/payment`), cùng trang `404` & `Error` chuẩn phong cách thương hiệu.
 
 ### 2. Dành cho Quản trị viên (`/admin`)
 - **Bảo vệ phân quyền 2 lớp**: Kiểm tra JWT & role `admin` tại Next.js Middleware ([middleware.ts](frontend/middleware.ts)) và Backend (`authenticateToken`, `authorizeRole`).
 - **Dashboard tổng quan (`/admin`)**: Thống kê doanh thu tổng, biểu đồ doanh thu theo tháng, tổng tồn kho, cảnh báo sản phẩm sắp hết hàng và đơn hàng gần đây.
-- **Quản lý Sản phẩm (`/admin/products`)**: Thêm, sửa, ẩn/hiện sản phẩm (kể cả sản phẩm đang ẩn), quản lý biến thể size/màu/giá/tồn kho an toàn với dữ liệu đơn hàng cũ.
+- **Quản lý Sản phẩm (`/admin/products`)**: Thêm, sửa, ẩn/hiện sản phẩm (kể cả sản phẩm đang ẩn), **upload ảnh sản phẩm trực tiếp từ máy** (tối ưu JPEG bằng `Sharp`), quản lý biến thể size/màu/giá/tồn kho an toàn với dữ liệu đơn hàng cũ.
 - **Quản lý Danh mục (`/admin/categories`)**: Tạo, sửa, xóa danh mục kèm tự động tạo slug.
 - **Quản lý Đơn hàng (`/admin/orders`)**: Theo dõi và cập nhật trạng thái đơn hàng theo tiến trình (`pending → confirmed → shipping → delivering → completed`).
 
@@ -147,18 +149,23 @@ npm run dev
 | Nhóm | Endpoint tiêu biểu |
 | :--- | :--- |
 | **Auth** | `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/auth/me`, `PATCH /api/auth/me`, `PATCH /api/auth/change-password`, `PATCH /api/auth/update-my-avatar` |
-| **Sản phẩm** | `GET /api/products`, `GET /api/products/admin`, `GET /api/products/options`, `GET /api/products/slug/:slug`, `GET /api/products/related/:slug`, `POST /api/products`, `PUT /api/products/:id` |
+| **Sản phẩm** | `GET /api/products` (hỗ trợ lọc `q`, `category`, `size`, `color`, `minPrice`, `maxPrice`, `inStock`, `sort`, `page`, `limit`), `GET /api/products/admin`, `GET /api/products/options`, `GET /api/products/slug/:slug`, `GET /api/products/related/:slug`, `POST /api/products/upload-image`, `POST /api/products`, `PUT /api/products/:id` |
 | **Danh mục** | `GET /api/categories`, `POST /api/categories`, `PUT /api/categories/:id`, `DELETE /api/categories/:id` |
 | **Đơn hàng** | `POST /api/orders/quote`, `POST /api/orders`, `GET /api/orders/mine`, `PATCH /api/orders/:id/cancel`, `GET /api/orders/admin`, `PATCH /api/orders/:id/status`, `GET /api/orders/admin/revenue` |
 | **Thanh toán Stripe** | `POST /api/payments/stripe/create-checkout-session`, `GET /api/payments/stripe/confirm`, `POST /api/payments/stripe/webhook` |
-| **Khác** | `GET/POST /api/reviews`, `POST /api/chat`, `POST /api/contact` |
+| **Wishlist & Khác** | `GET /api/wishlist`, `POST /api/wishlist/toggle`, `GET/POST /api/reviews` (hỗ trợ `?productId=`), `POST /api/chat`, `POST /api/contact` |
 
 ---
 
-## Kiểm tra build & lint
+## Kiểm tra build, lint & test
 
 ```bash
-cd frontend
+# Backend tests
+cd backend
+npm test
+
+# Frontend lint & production build
+cd ../frontend
 npm run lint
 npm run build
 ```

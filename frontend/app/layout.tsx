@@ -9,6 +9,7 @@ import ChatWidget from "./components/ChatWidget";
 import MiniCartDrawer from "./components/MiniCartDrawer";
 import { ToastProvider } from "./context/ToastContext";
 import { ThemeProvider } from "./context/ThemeContext";
+import { WishlistProvider } from "./context/WishlistContext";
 import StoreProvider from "./store/StoreProvider";
 import CartPersistence from "./store/CartPersistence";
 
@@ -41,18 +42,20 @@ export default function RootLayout({
         <ThemeProvider>
           <StoreProvider>
             <ToastProvider>
-              <CartPersistence>
-                <Header />
-                <SiteBanner />
+              <WishlistProvider>
+                <CartPersistence>
+                  <Header />
+                  <SiteBanner />
 
-                <main className="flex-1">
-                  {children}
-                </main>
+                  <main className="flex-1">
+                    {children}
+                  </main>
 
-                <Footer />
-                <MiniCartDrawer />
-                <ChatWidget />
-              </CartPersistence>
+                  <Footer />
+                  <MiniCartDrawer />
+                  <ChatWidget />
+                </CartPersistence>
+              </WishlistProvider>
             </ToastProvider>
           </StoreProvider>
         </ThemeProvider>

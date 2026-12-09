@@ -18,6 +18,7 @@ exports.resizeImage = async (req, res, next) => {
        
         //Định nghĩa đường dẫn lưu trữ file cuối cùng
         const finalDirectory = path.join(__dirname, '..', 'public', 'images');
+        fs.mkdirSync(finalDirectory, { recursive: true });
         const finalFilePath = path.join(finalDirectory, finalFileName);
 
 
