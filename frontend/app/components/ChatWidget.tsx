@@ -3,33 +3,47 @@
 import { useState, useRef, useEffect, Fragment } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { MessageCircle, X, Send, Sparkles } from "lucide-react";
+import { ArrowUpRight, MessageCircle, X, Send, Sparkles } from "lucide-react";
+import { formatPrice } from "@/utils/formatPrice";
+
+interface ChatProduct {
+  id: number | string;
+  name: string;
+  slug: string;
+  thumbnail?: string;
+  price: number;
+  category?: string;
+}
 
 interface ChatMessage {
   role: "user" | "model";
   text: string;
+  products?: ChatProduct[];
 }
 
 const QUICK_PROMPTS = [
   "Shop có những sản phẩm nào nổi bật?",
   "Gợi ý sản phẩm giá dưới 500k",
-  "Sản phẩm nào đang còn nhiều hàng?",
+  "Cao 1m75 nặng 70kg mặc size nào?",
 ];
 
 function renderInlineFormatting(text: string) {
-  const tokenRegex = /(\[[^\]]+\]\([^)]+\)|\*\*[^*]+\*\*)/g;
+  // Match **[Label](url)** first, then [Label](url), then **bold**
+  const tokenRegex = /(\*\*\[[^\]]+\]\([^)]+\)\*\*|\[[^\]]+\]\([^)]+\)|\*\*[^*]+\*\*)/g;
   const parts = text.split(tokenRegex);
 
   return parts.map((part, index) => {
-    const linkMatch = part.match(/^\[([^\]]+)\]\(([^)]+)\)$/);
+    const boldLinkMatch = part.match(/^\*\*\[([^\]]+)\]\(([^)]+)\)\*\*$/);
+    const linkMatch = boldLinkMatch || part.match(/^\[([^\]]+)\]\(([^)]+)\)$/);
     if (linkMatch) {
-      const [, label, href] = linkMatch;
+      const [, label, rawHref] = linkMatch;
+      const href = rawHref.trim();
       if (href.startsWith("/")) {
         return (
           <Link
             key={index}
             href={href}
-            className="font-medium text-amber-600 underline underline-offset-2 hover:opacity-80 dark:text-amber-400"
+            className="font-semibold text-neutral-950 underline decoration-neutral-400 underline-offset-2 transition hover:text-amber-600 dark:text-white dark:hover:text-amber-400"
           >
             {label}
           </Link>
@@ -41,7 +55,7 @@ function renderInlineFormatting(text: string) {
           href={href}
           target="_blank"
           rel="noopener noreferrer"
-          className="font-medium text-amber-600 underline underline-offset-2 hover:opacity-80 dark:text-amber-400"
+          className="font-semibold text-amber-600 underline underline-offset-2 hover:opacity-80 dark:text-amber-400"
         >
           {label}
         </a>
@@ -64,12 +78,13 @@ function renderInlineFormatting(text: string) {
 function renderMessageContent(text: string) {
   return text.split("\n").map((line, lineIndex) => {
     const trimmed = line.trim();
-    const isBullet = /^[-*]\s+/.test(trimmed);
-    const cleanLine = isBullet ? trimmed.replace(/^[-*]\s+/, "") : line;
+    if (!trimmed) return <div key={lineIndex} className="h-1.5" />;
+    const isBullet = /^[-*•]\s+/.test(trimmed);
+    const cleanLine = isBullet ? trimmed.replace(/^[-*•]\s+/, "") : line;
 
     return (
       <div key={lineIndex} className={isBullet ? "flex gap-1.5 pl-1" : ""}>
-        {isBullet && <span className="select-none">•</span>}
+        {isBullet && <span className="select-none text-neutral-400">•</span>}
         <span>{renderInlineFormatting(cleanLine)}</span>
       </div>
     );
@@ -84,7 +99,7 @@ export default function ChatWidget() {
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       role: "model",
-      text: "Xin chào! Tôi là trợ lý AI của HyperLane. Bạn đang tìm sản phẩm hoặc cần tư vấn gì hôm nay?",
+      text: "Xin chào! Tôi là trợ lý AI của HyperLane. Bạn đang tìm sản phẩm hoặc cần tư vấn chọn size gì hôm nay?",
     },
   ]);
 
@@ -114,7 +129,7 @@ export default function ChatWidget() {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             message: trimmed,
-            history: messages.slice(-6),
+            history: messages.slice(-6).map((m) => ({ role: m.role, text: m.text })),
           }),
         }
       );
@@ -131,6 +146,7 @@ export default function ChatWidget() {
           text:
             data.reply ||
             "Xin lỗi, tôi chưa thể phản hồi lúc này. Bạn vui lòng thử lại nhé.",
+          products: Array.isArray(data.products) ? data.products : [],
         },
       ]);
     } catch {
@@ -151,7 +167,7 @@ export default function ChatWidget() {
   return (
     <div className="fixed bottom-5 right-5 z-50">
       {open ? (
-        <div className="flex h-[480px] w-[350px] max-w-[calc(100vw-2.5rem)] flex-col overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-2xl dark:border-neutral-800 dark:bg-neutral-900">
+        <div className="flex h-[520px] w-[370px] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-2xl dark:border-neutral-800 dark:bg-neutral-900">
           <div className="flex items-center justify-between bg-neutral-950 px-4 py-3 text-white">
             <div className="flex items-center gap-2">
               <Sparkles className="h-4 w-4 text-amber-400" />
@@ -178,12 +194,12 @@ export default function ChatWidget() {
             {messages.map((msg, idx) => (
               <div
                 key={idx}
-                className={`flex ${
-                  msg.role === "user" ? "justify-end" : "justify-start"
+                className={`flex flex-col ${
+                  msg.role === "user" ? "items-end" : "items-start"
                 }`}
               >
                 <div
-                  className={`max-w-[82%] space-y-1 rounded-2xl px-3.5 py-2.5 leading-relaxed ${
+                  className={`max-w-[86%] space-y-1 rounded-2xl px-3.5 py-2.5 leading-relaxed ${
                     msg.role === "user"
                       ? "bg-neutral-900 text-white dark:bg-white dark:text-neutral-900"
                       : "bg-neutral-100 text-neutral-800 dark:bg-neutral-800 dark:text-neutral-100"
@@ -191,13 +207,44 @@ export default function ChatWidget() {
                 >
                   {msg.role === "model" ? renderMessageContent(msg.text) : msg.text}
                 </div>
+
+                {/* Clickable Product Suggestion Cards */}
+                {msg.role === "model" && msg.products && msg.products.length > 0 && (
+                  <div className="mt-2 w-[88%] space-y-2">
+                    {msg.products.map((product) => (
+                      <Link
+                        key={product.id}
+                        href={`/sanpham/${product.slug}`}
+                        onClick={() => setOpen(false)}
+                        className="group flex items-center gap-3 rounded-xl border border-neutral-200 bg-white p-2 shadow-xs transition hover:border-black hover:shadow-sm dark:border-neutral-700 dark:bg-neutral-800/80 dark:hover:border-white"
+                      >
+                        <img
+                          src={product.thumbnail || "/placeholder-product.svg"}
+                          alt={product.name}
+                          className="h-14 w-11 shrink-0 rounded-lg bg-neutral-100 object-cover dark:bg-neutral-700"
+                        />
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-xs font-medium text-neutral-900 dark:text-white">
+                            {product.name}
+                          </p>
+                          <p className="mt-0.5 text-[11px] font-semibold text-neutral-700 dark:text-neutral-300">
+                            {formatPrice(Number(product.price) || 0)}₫
+                          </p>
+                        </div>
+                        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-neutral-100 text-neutral-600 transition group-hover:bg-black group-hover:text-white dark:bg-neutral-700 dark:text-neutral-200 dark:group-hover:bg-white dark:group-hover:text-black">
+                          <ArrowUpRight size={14} />
+                        </span>
+                      </Link>
+                    ))}
+                  </div>
+                )}
               </div>
             ))}
 
             {loading && (
               <div className="flex justify-start">
                 <div className="rounded-2xl bg-neutral-100 px-3.5 py-2 text-xs text-neutral-500 dark:bg-neutral-800 dark:text-neutral-400">
-                  Đang suy nghĩ...
+                  Đang tìm sản phẩm phù hợp...
                 </div>
               </div>
             )}

@@ -97,18 +97,16 @@ export function WishlistProvider({ children }: { children: React.ReactNode }) {
       const token = localStorage.getItem("token");
 
       if (!token) {
-        setWishlistIds((prev) => {
-          const exists = prev.includes(id);
-          const next = exists ? prev.filter((item) => item !== id) : [id, ...prev];
-          localStorage.setItem(GUEST_WISHLIST_KEY, JSON.stringify(next));
-          showToast(
-            exists
-              ? `Đã bỏ${productName ? ` "${productName}"` : ""} khỏi yêu thích`
-              : `Đã lưu${productName ? ` "${productName}"` : ""} vào yêu thích`,
-            exists ? "info" : "success"
-          );
-          return next;
-        });
+        const exists = wishlistIds.includes(id);
+        const next = exists ? wishlistIds.filter((item) => item !== id) : [id, ...wishlistIds];
+        localStorage.setItem(GUEST_WISHLIST_KEY, JSON.stringify(next));
+        setWishlistIds(next);
+        showToast(
+          exists
+            ? `Đã bỏ${productName ? ` "${productName}"` : ""} khỏi yêu thích`
+            : `Đã lưu${productName ? ` "${productName}"` : ""} vào yêu thích`,
+          exists ? "info" : "success"
+        );
         return;
       }
 
@@ -140,7 +138,7 @@ export function WishlistProvider({ children }: { children: React.ReactNode }) {
         showToast("Không thể kết nối máy chủ", "error");
       }
     },
-    [showToast]
+    [showToast, wishlistIds]
   );
 
   return (
