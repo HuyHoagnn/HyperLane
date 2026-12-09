@@ -10,6 +10,7 @@ const MySQLStore = require('express-mysql-session')(session);
 const path = require('path');
 
 const app = express();
+app.set('trust proxy', 1);
 const productsRouter = require('./routes/productRoutes.js')
 const categoryRouter = require ('./routes/categoryRoutes.js')
 const authRouter = require('./routes/authRoutes.js');
@@ -31,14 +32,15 @@ app.use(cookieParser()); // Sử dụng cookie-parser để phân tích cookie
 // Cấu hình và tạo session 
 const dbConfig = {
     host: process.env.DB_HOST,
-    port: process.env.DB_PORT,
+    port: Number(process.env.DB_PORT) || 3306,
     user: process.env.DB_USERNAME,
     password: process.env.DB_PASSWORD,
     database: process.env.DB_DATABASE,
+    ...(process.env.DB_SSL === 'true' ? { ssl: { rejectUnauthorized: false } } : {}),
     clearExpired: true,
     checkExpirationInterval: 900000,
     expiration: 86400000,
-    createDatabaseTable: false
+    createDatabaseTable: true
 };
 
 const sessionStore = new MySQLStore(dbConfig);
