@@ -1,5 +1,5 @@
 const { Review, Product } = require('../models');
-const { createTransporter, escapeHtml, getMailConfig } = require('../utils/mailer');
+const { escapeHtml, getMailConfig, sendEmail } = require('../utils/mailer');
 
 exports.getReviews = async (req, res, next) => {
     try {
@@ -63,9 +63,8 @@ exports.createReview = async (req, res, next) => {
         res.status(201).json(review);
 
         // Send background email notification to shop owner (non-blocking)
-        const transporter = createTransporter();
         const mailCfg = getMailConfig();
-        if (transporter && mailCfg) {
+        if (mailCfg && (process.env.BREVO_API_KEY || (process.env.SMTP_USER && process.env.SMTP_PASS))) {
             void (async () => {
                 try {
                     let targetLabel = 'Đánh giá chung cửa hàng';
@@ -74,8 +73,7 @@ exports.createReview = async (req, res, next) => {
                         if (prod) targetLabel = `Sản phẩm: ${prod.name}`;
                     }
                     const stars = '★'.repeat(rating) + '☆'.repeat(5 - rating);
-                    await transporter.sendMail({
-                        from: mailCfg.from,
+                    await sendEmail({
                         to: mailCfg.receiver,
                         subject: `[HyperLane Đánh giá ${rating}★] ${review.userName} vừa gửi đánh giá mới`,
                         html: `

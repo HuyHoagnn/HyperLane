@@ -28,12 +28,64 @@ const escapeHtml = (value) =>
         .replace(/"/g, '&quot;');
 
 const getMailConfig = () => {
-    const user = process.env.SMTP_USER?.trim();
-    if (!user) return null;
+    const senderEmail =
+        process.env.BREVO_SENDER_EMAIL?.trim() ||
+        process.env.SMTP_USER?.trim() ||
+        process.env.CONTACT_RECEIVER_EMAIL?.trim();
+    const receiver =
+        process.env.CONTACT_RECEIVER_EMAIL?.trim() ||
+        senderEmail;
+
+    if (!senderEmail || !receiver) return null;
     return {
-        from: `"HyperLane Studio" <${user}>`,
-        receiver: process.env.CONTACT_RECEIVER_EMAIL?.trim() || user
+        senderName: 'HyperLane Studio',
+        senderEmail,
+        from: `"HyperLane Studio" <${senderEmail}>`,
+        receiver
     };
 };
 
-module.exports = { createTransporter, escapeHtml, getMailConfig };
+const sendEmail = async ({ to, subject, html, replyTo }) => {
+    const cfg = getMailConfig();
+    if (!cfg || !to) return false;
+
+    // 1. Prefer Brevo HTTP API over HTTPS (port 443 - works on Render Free!)
+    const brevoKey = process.env.BREVO_API_KEY?.trim();
+    if (brevoKey) {
+        const response = await fetch('https://api.brevo.com/v3/smtp/email', {
+            method: 'POST',
+            headers: {
+                'api-key': brevoKey,
+                'Content-Type': 'application/json',
+                Accept: 'application/json'
+            },
+            body: JSON.stringify({
+                sender: { name: cfg.senderName, email: cfg.senderEmail },
+                to: [{ email: to }],
+                ...(replyTo ? { replyTo: { email: replyTo } } : {}),
+                subject,
+                htmlContent: html
+            })
+        });
+        if (!response.ok) {
+            const errText = await response.text().catch(() => '');
+            throw new Error(`Brevo API ${response.status}: ${errText}`);
+        }
+        return true;
+    }
+
+    // 2. Fallback to SMTP (works locally / paid servers)
+    const transporter = createTransporter();
+    if (!transporter) return false;
+
+    await transporter.sendMail({
+        from: cfg.from,
+        to,
+        ...(replyTo ? { replyTo } : {}),
+        subject,
+        html
+    });
+    return true;
+};
+
+module.exports = { createTransporter, escapeHtml, getMailConfig, sendEmail };
