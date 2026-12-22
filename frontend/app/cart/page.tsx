@@ -91,55 +91,63 @@ export default function CartPage() {
   }
 
   return (
-    <div className="max-w-7xl mx-auto px-8 py-20">
-      <h1 className="text-5xl font-light uppercase tracking-[0.18em] mb-16">
+    <div className="max-w-7xl mx-auto px-4 py-10 sm:px-6 md:px-8 md:py-16">
+      <h1 className="text-2xl sm:text-4xl md:text-5xl font-light uppercase tracking-[0.14em] sm:tracking-[0.18em] mb-8 md:mb-14">
         Túi Mua Sắm Của Bạn
       </h1>
 
-      <div className="grid lg:grid-cols-3 gap-16">
+      <div className="grid lg:grid-cols-3 gap-8 lg:gap-14">
         {/* Danh sách sản phẩm */}
-        <div className="lg:col-span-2 space-y-10">
+        <div className="lg:col-span-2 space-y-6 md:space-y-8">
           {cart.map((item) => (
             <div
               key={item.id}
-              className="flex gap-8 border-b border-neutral-200 pb-10"
+              className="flex gap-4 sm:gap-6 md:gap-8 border-b border-neutral-200 dark:border-neutral-800 pb-6 md:pb-8"
             >
               <img
                 src={item.thumbnail || "/placeholder-product.svg"}
                 alt={item.name}
-                className="w-44 h-56 object-cover bg-neutral-100"
+                className="w-24 h-32 sm:w-36 sm:h-48 md:w-44 md:h-56 shrink-0 rounded-xl object-cover bg-neutral-100 dark:bg-neutral-800"
               />
 
-              <div className="flex-1 flex flex-col justify-between">
+              <div className="min-w-0 flex-1 flex flex-col justify-between">
                 <div>
-                  <h2 className="text-2xl font-light">
-                    {item.name}
-                  </h2>
+                  <div className="flex items-start justify-between gap-2">
+                    <h2 className="text-base sm:text-xl md:text-2xl font-light leading-snug line-clamp-2">
+                      {item.name}
+                    </h2>
+                    <button
+                      onClick={() => dispatch(removeFromCart(item.id))}
+                      className="shrink-0 text-xs sm:text-sm text-red-500 hover:underline"
+                    >
+                      Xóa
+                    </button>
+                  </div>
 
-                  <p className="uppercase tracking-[0.15em] text-sm text-neutral-500 mt-3">
+                  <p className="uppercase tracking-[0.12em] text-xs sm:text-sm text-neutral-500 mt-1.5 sm:mt-2.5">
                     {item.color} / {item.size}
                   </p>
 
-                  <p className="text-xl mt-5">
+                  <p className="text-base sm:text-xl font-medium mt-2.5 sm:mt-4">
                     {formatPrice(item.price)}₫
                   </p>
-                  <p className={`mt-2 text-sm ${item.stock <= 10 ? "text-orange-500" : "text-neutral-500"}`}>
+                  <p className={`mt-1 text-xs sm:text-sm ${item.stock <= 10 ? "text-orange-500" : "text-neutral-500"}`}>
                     Còn {item.stock} sản phẩm
                   </p>
                 </div>
 
-                <div className="flex items-center gap-5 mt-8">
+                <div className="flex items-center gap-3 sm:gap-4 mt-4 sm:mt-6">
                   <button
                     onClick={() =>
                       dispatch(updateQuantity({ id: item.id, quantity: item.quantity - 1 }))
                     }
                     disabled={item.quantity <= 1}
-                    className="w-12 h-12 border"
+                    className="w-9 h-9 sm:w-11 sm:h-11 rounded-lg border border-neutral-300 dark:border-neutral-700 disabled:opacity-40"
                   >
                     −
                   </button>
 
-                  <span className="w-8 text-center">
+                  <span className="w-7 text-center text-sm font-medium">
                     {item.quantity}
                   </span>
 
@@ -147,7 +155,7 @@ export default function CartPage() {
                     onClick={() =>
                       dispatch(updateQuantity({ id: item.id, quantity: item.quantity + 1 }))
                     }
-                    className="w-12 h-12 border"
+                    className="w-9 h-9 sm:w-11 sm:h-11 rounded-lg border border-neutral-300 dark:border-neutral-700 disabled:opacity-40"
                     disabled={item.quantity >= item.stock}
                     title={item.quantity >= item.stock ? "Đã đạt số lượng tồn kho" : "Tăng số lượng"}
                   >
@@ -155,21 +163,12 @@ export default function CartPage() {
                   </button>
                 </div>
               </div>
-
-              <button
-                onClick={() =>
-                  dispatch(removeFromCart(item.id))
-                }
-                className="text-sm text-red-500"
-              >
-                Xóa
-              </button>
             </div>
           ))}
         </div>
 
         {/* Tổng đơn hàng */}
-        <div className="border border-neutral-200 p-10 h-fit sticky top-28">
+        <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 p-5 sm:p-8 md:p-10 h-fit lg:sticky lg:top-28">
           <h2 className="text-2xl font-light uppercase mb-6">
             Đơn Hàng Của Bạn
           </h2>

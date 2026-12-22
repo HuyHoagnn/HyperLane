@@ -165,7 +165,7 @@ export default function ChatWidget() {
   if (pathname?.startsWith("/admin")) return null;
 
   return (
-    <div className="fixed bottom-5 right-5 z-50">
+    <div className="fixed bottom-20 right-4 z-50 md:bottom-5 md:right-5">
       {open ? (
         <div className="flex h-[520px] w-[370px] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-2xl dark:border-neutral-800 dark:bg-neutral-900">
           <div className="flex items-center justify-between bg-neutral-950 px-4 py-3 text-white">
@@ -296,9 +296,9 @@ export default function ChatWidget() {
           type="button"
           onClick={() => setOpen(true)}
           aria-label="Mở trợ lý AI"
-          className="flex items-center gap-2 rounded-full bg-neutral-950 px-4 py-3 text-sm font-medium text-white shadow-xl transition hover:scale-105 hover:bg-neutral-800 dark:bg-white dark:text-neutral-950"
+          className="flex items-center gap-2 rounded-full bg-neutral-950 px-3.5 py-2.5 text-xs font-medium text-white shadow-xl transition hover:scale-105 hover:bg-neutral-800 dark:bg-white dark:text-neutral-950 md:px-4 md:py-3 md:text-sm"
         >
-          <MessageCircle className="h-5 w-5" />
+          <MessageCircle className="h-4 w-4 md:h-5 md:w-5" />
           <span>Tư vấn AI</span>
         </button>
       )}

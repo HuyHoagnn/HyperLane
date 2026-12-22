@@ -257,9 +257,9 @@ export default function ProductsCard({
       </div>
 
       {/* Product Info */}
-      <div className="space-y-2 px-1 pt-4">
+      <div className="space-y-1.5 px-0.5 pt-3 sm:space-y-2 sm:px-1 sm:pt-4">
         <div className="flex items-center justify-between gap-2">
-          <p className="text-[10px] uppercase tracking-[0.22em] text-neutral-500">
+          <p className="truncate text-[9px] uppercase tracking-[0.18em] text-neutral-500 sm:text-[10px] sm:tracking-[0.22em]">
             {product.category?.name || "HyperLane"}
           </p>
           {colors.length > 0 && (
@@ -291,11 +291,11 @@ export default function ProductsCard({
         </div>
 
         <Link href={`/sanpham/${product.slug}`} className="block">
-          <div className="flex items-start justify-between gap-3">
-            <h3 className="line-clamp-1 text-base font-light leading-6 transition group-hover:text-neutral-500">
+          <div className="flex flex-col gap-0.5 sm:flex-row sm:items-start sm:justify-between sm:gap-3">
+            <h3 className="line-clamp-1 text-sm font-light leading-5 transition group-hover:text-neutral-500 sm:text-base sm:leading-6">
               {product.name}
             </h3>
-            <p className="whitespace-nowrap text-sm font-medium">
+            <p className="whitespace-nowrap text-xs font-medium sm:text-sm">
               {formatPrice(displayPrice)}₫
             </p>
           </div>
@@ -307,7 +307,7 @@ export default function ProductsCard({
           type="button"
           onClick={handleDefaultAddToCart}
           disabled={totalStock <= 0}
-          className="mt-3.5 w-full rounded-full border border-neutral-300 py-2.5 text-[11px] uppercase tracking-[0.16em] transition hover:border-black hover:bg-black hover:text-white active:scale-[0.98] disabled:cursor-not-allowed disabled:border-neutral-200 disabled:text-neutral-400 dark:border-neutral-700 dark:hover:border-white dark:hover:bg-white dark:hover:text-black"
+          className="mt-2.5 w-full rounded-full border border-neutral-300 py-2 text-[10px] uppercase tracking-[0.14em] transition hover:border-black hover:bg-black hover:text-white active:scale-[0.98] disabled:cursor-not-allowed disabled:border-neutral-200 disabled:text-neutral-400 dark:border-neutral-700 dark:hover:border-white dark:hover:bg-white dark:hover:text-black sm:mt-3.5 sm:py-2.5 sm:text-[11px] sm:tracking-[0.16em]"
         >
           {totalStock > 0 ? "Thêm vào giỏ" : "Hết hàng"}
         </button>

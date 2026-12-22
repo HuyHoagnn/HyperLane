@@ -21,6 +21,7 @@ type AuthUser = {
 
 export default function Header() {
     const [open, setOpen] = useState(false);
+    const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
     const [user, setUser] = useState<AuthUser | null>(null);
     const [query, setQuery] = useState("");
     const [results, setResults] = useState<{ id: string; name: string; slug: string; thumbnail?: string }[]>([]);
@@ -109,13 +110,13 @@ export default function Header() {
     if (isAdminArea) return null;
 
     return (
-        <header className="w-full bg-white border-b border-neutral-200 sticky top-0 z-50">
-            <div className="max-w-7xl mx-auto px-8">
-                <div className="flex min-h-20 items-center justify-between gap-5 py-3">
+        <header className="w-full bg-white border-b border-neutral-200 sticky top-0 z-50 dark:bg-[#111] dark:border-neutral-800">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div className="flex min-h-16 md:min-h-20 items-center justify-between gap-3 md:gap-5 py-2.5 md:py-3">
 
                     <Link
                         href="/"
-                        className="text-2xl font-light tracking-[0.35em] uppercase"
+                        className="text-lg sm:text-2xl font-light tracking-[0.25em] sm:tracking-[0.35em] uppercase shrink-0"
                     >
                         HyperLane
                     </Link>
@@ -225,51 +226,89 @@ export default function Header() {
                         )}
                     </div>
 
-                    <div className="flex items-center gap-4 md:hidden">
-                        {!isAdminArea && !isAdminUser && (
-                            <Link
-                                href="/wishlist"
-                                aria-label="Sản phẩm yêu thích"
-                                title="Sản phẩm yêu thích"
-                                className="relative text-neutral-500 hover:text-black dark:hover:text-white transition"
-                            >
-                                <Heart className="w-5 h-5" strokeWidth={1.8} />
-                                {wishlistIds.length > 0 && (
-                                    <span className="absolute -top-2 -right-2 bg-red-500 text-white text-[10px] font-medium rounded-full min-w-[18px] h-[18px] flex items-center justify-center px-1">
-                                        {wishlistIds.length}
-                                    </span>
-                                )}
-                            </Link>
-                        )}
-
+                    <div className="flex items-center gap-3.5 md:hidden">
+                        <button
+                            type="button"
+                            onClick={() => { setMobileSearchOpen((v) => !v); setOpen(false); }}
+                            aria-label="Tìm kiếm"
+                            className="p-1 text-neutral-700 dark:text-neutral-200"
+                        >
+                            {mobileSearchOpen ? <X size={20} /> : <Search size={20} />}
+                        </button>
                         {!isAdminArea && !isAdminUser && (
                             <button
                                 type="button"
                                 onClick={() => dispatch(openCartDrawer())}
                                 aria-label="Mở giỏ hàng"
-                                className="relative text-neutral-700 dark:text-neutral-200"
+                                className="relative p-1 text-neutral-700 dark:text-neutral-200"
                             >
-                                <svg className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24">
+                                <svg className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24">
                                     <circle cx="9" cy="21" r="1" />
                                     <circle cx="20" cy="21" r="1" />
                                     <path d="M1 1h4l2.68 13.39a2 2 0 002 1.61h9.72a2 2 0 002-1.61L23 6H6" />
                                 </svg>
                                 {totalItems > 0 && (
-                                    <span className="absolute -right-2 -top-2 flex h-5 min-w-[20px] items-center justify-center rounded-full bg-black px-1 text-[10px] font-medium text-white dark:bg-white dark:text-black">
+                                    <span className="absolute -right-1.5 -top-1.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-black px-1 text-[9px] font-medium text-white dark:bg-white dark:text-black">
                                         {totalItems}
                                     </span>
                                 )}
                             </button>
                         )}
                         <button
-                            className="text-2xl"
-                            onClick={() => setOpen(!open)}
+                            className="p-1 text-xl leading-none"
+                            onClick={() => { setOpen(!open); setMobileSearchOpen(false); }}
                             aria-label="Mở menu"
                         >
                             {open ? "✕" : "☰"}
                         </button>
                     </div>
                 </div>
+
+                {/* MOBILE SEARCH BAR */}
+                {mobileSearchOpen && (
+                    <div className="pb-3 md:hidden">
+                        <div className="relative">
+                            <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-neutral-400" />
+                            <input
+                                autoFocus
+                                value={query}
+                                onChange={(event) => setQuery(event.target.value)}
+                                placeholder="Tìm áo, quần, blazer..."
+                                aria-label="Tìm sản phẩm trên di động"
+                                className="h-10 w-full rounded-full border border-neutral-300 bg-neutral-50 pl-10 pr-9 text-sm outline-none focus:border-black dark:border-neutral-700 dark:bg-[#181818] dark:focus:border-white"
+                            />
+                            {query && (
+                                <button
+                                    type="button"
+                                    aria-label="Xóa tìm kiếm"
+                                    onClick={() => setQuery("")}
+                                    className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-400"
+                                >
+                                    <X size={15} />
+                                </button>
+                            )}
+                        </div>
+                        {query && (
+                            <div className="mt-2 overflow-hidden rounded-2xl border border-neutral-200 bg-white p-2 shadow-lg dark:border-neutral-700 dark:bg-[#181818]">
+                                {results.length ? (
+                                    results.map((product) => (
+                                        <Link
+                                            key={product.id}
+                                            href={`/sanpham/${product.slug}`}
+                                            onClick={() => { setQuery(""); setMobileSearchOpen(false); }}
+                                            className="flex items-center gap-3 rounded-xl p-2 text-xs transition hover:bg-neutral-100 dark:hover:bg-neutral-800"
+                                        >
+                                            <img src={product.thumbnail || "/placeholder-product.svg"} alt="" className="h-10 w-8 rounded object-cover" />
+                                            <span className="line-clamp-1">{product.name}</span>
+                                        </Link>
+                                    ))
+                                ) : (
+                                    <p className="p-3 text-xs text-neutral-500">Không tìm thấy sản phẩm</p>
+                                )}
+                            </div>
+                        )}
+                    </div>
+                )}
 
                 {/* MOBILE MENU */}
                 {open && (

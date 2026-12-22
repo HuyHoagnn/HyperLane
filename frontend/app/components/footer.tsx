@@ -9,8 +9,8 @@ export default function Footer() {
     if (pathname.startsWith("/admin")) return null;
 
     return (
-        <footer className="bg-white border-t border-neutral-200 mt-24">
-            <div className="max-w-7xl mx-auto px-8 py-20 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-14">
+        <footer className="bg-white border-t border-neutral-200 mt-14 md:mt-24">
+            <div className="max-w-7xl mx-auto px-5 py-12 md:px-8 md:py-20 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10 md:gap-14">
 
                 {/* Brand */}
                 <div>
@@ -99,7 +99,7 @@ export default function Footer() {
             </div>
 
             {/* Bottom */}
-            <div className="border-t border-neutral-200 py-6 text-center text-xs tracking-[0.2em] uppercase text-neutral-500">
+            <div className="border-t border-neutral-200 pt-6 pb-24 md:py-6 text-center text-xs tracking-[0.2em] uppercase text-neutral-500">
                 © 2026 HYPER LANE — Mọi quyền được bảo lưu
             </div>
         </footer>

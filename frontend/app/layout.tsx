@@ -7,6 +7,7 @@ import Footer from "./components/footer";
 import SiteBanner from "./components/siteBanner";
 import ChatWidget from "./components/ChatWidget";
 import MiniCartDrawer from "./components/MiniCartDrawer";
+import MobileBottomNav from "./components/MobileBottomNav";
 import { ToastProvider } from "./context/ToastContext";
 import { ThemeProvider } from "./context/ThemeContext";
 import { WishlistProvider } from "./context/WishlistContext";
@@ -52,6 +53,7 @@ export default function RootLayout({
                   </main>
 
                   <Footer />
+                  <MobileBottomNav />
                   <MiniCartDrawer />
                   <ChatWidget />
                 </CartPersistence>
