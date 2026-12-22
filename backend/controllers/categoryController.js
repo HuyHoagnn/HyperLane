@@ -1,4 +1,5 @@
 const { Category, Product } = require('../models');
+const { getCache, setCache, invalidateCache } = require('../utils/cache');
 
 const makeSlug = (value) => value
     .normalize('NFD')
@@ -10,6 +11,9 @@ const makeSlug = (value) => value
 
 const getAllCategories = async (req, res, next) => {
     try {
+        const cached = getCache('categories:all');
+        if (cached) return res.json(cached);
+
         const categories = await Category.findAll({
             order: [['name', 'ASC']],
             include: [{
@@ -19,6 +23,7 @@ const getAllCategories = async (req, res, next) => {
                 required: false
             }]
         });
+        setCache('categories:all', categories, 60 * 1000);
         res.json(categories);
     } catch (error) {
         next(error);
@@ -51,6 +56,8 @@ const createCategory = async (req, res, next) => {
             name,
             slug: slug || makeSlug(name)
         });
+        invalidateCache('categories:');
+        invalidateCache('products:');
         res.status(201).json(newCategory);
     } catch (error) {
         if (error.name === 'SequelizeUniqueConstraintError') {
@@ -84,6 +91,8 @@ const updateCategory = async (req, res, next) => {
         }
 
         const updatedCategory = await Category.findByPk(req.params.id);
+        invalidateCache('categories:');
+        invalidateCache('products:');
         res.json(updatedCategory);
     } catch (error) {
         next(error);
@@ -98,6 +107,8 @@ const deleteCategory = async (req, res, next) => {
         if (deletedRows === 0) {
             return res.status(404).json({ message: 'Ko tìm thấy danh mục để xóa' });
         }
+        invalidateCache('categories:');
+        invalidateCache('products:');
         res.status(204).send();
     } catch (error) {
         next(error);

@@ -1,5 +1,6 @@
 const { Op } = require('sequelize');
 const { Order, OrderItem, Variant, Product, DiscountAmount, sequelize } = require('../models');
+const { invalidateCache } = require('../utils/cache');
 
 const SHIPPING_THRESHOLD = 500000;
 const SHIPPING_FEE = 30000;
@@ -186,6 +187,7 @@ exports.createCodOrder = async (req, res, next) => {
             discountCode: req.body.discountCode
         }, transaction);
         await transaction.commit();
+        invalidateCache('products:');
         return res.status(201).json({ orderId: order.id, status: order.status, total: order.total });
     } catch (error) {
         await transaction.rollback();
@@ -240,6 +242,7 @@ exports.cancelMyOrder = async (req, res, next) => {
         }
         await order.update({ status: 'cancelled', cancelledAt: new Date(), cancelReason: req.body.reason || null }, { transaction });
         await transaction.commit();
+        invalidateCache('products:');
         return res.json({ message: 'Đã hủy đơn hàng', status: order.status });
     } catch (error) {
         await transaction.rollback();

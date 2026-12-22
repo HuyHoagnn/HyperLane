@@ -5,6 +5,7 @@ const express = require('express');
 const session = require('express-session');
 const cookieParser = require('cookie-parser');
 const helmet = require('helmet');
+const compression = require('compression');
 const rateLimit = require('express-rate-limit');
 const MySQLStore = require('express-mysql-session')(session);
 const path = require('path');
@@ -82,6 +83,7 @@ app.use(cors({
 app.use(requestLoggerMiddleware);
 app.use(express.static(path.join(__dirname, 'public'))); // Định nghĩa thư mục public để phục vụ các tệp tĩnh
 app.use(helmet()); // Sử dụng Helmet để bảo vệ ứng dụng khỏi một số lỗ hổng bảo mật phổ biến
+app.use(compression()); // Nén Gzip/Deflate giảm ~70% dung lượng JSON trả về
 const limiter = rateLimit({
     windowMs: 15 * 60 * 1000, // 15 phút
     max: 300, // Cho phép các request đọc dữ liệu và thao tác mua hàng thông thường
@@ -120,6 +122,9 @@ app.use('/api/users', userRouter);
 app.use('/api/auth', authRouter);
 app.get('/', (req, res) => { // Định nghĩa route GET '/'
     res.send('Chào mừng đến với Express API!'); // Gửi response "Chào mừng..."
+});
+app.get('/api/health', (req, res) => {
+    res.json({ status: 'ok', uptime: Math.round(process.uptime()), timestamp: new Date().toISOString() });
 });
 
 

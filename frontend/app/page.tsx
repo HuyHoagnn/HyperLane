@@ -4,7 +4,7 @@ import { Product } from "./types/types";
 import BannerSlider from "./components/bannerSlide";
 import ReviewsSection from "./components/reviewsSection";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
 
 const categorySections = [
   { id: "1", label: "Thời trang nam", eyebrow: "Form dáng chuẩn mực", image: "https://images.unsplash.com/photo-1610652492500-ded49ceeb378?auto=format&fit=crop&w=1000&q=85" },
@@ -16,7 +16,7 @@ export default async function Home() {
   let products: Product[] = [];
 
   try {
-    const response = await fetch(`${process.env.NEXT_PUBLIC_API_BASE}/api/products`, { cache: "no-store" });
+    const response = await fetch(`${process.env.NEXT_PUBLIC_API_BASE}/api/products`, { next: { revalidate: 60 } });
     if (!response.ok) throw new Error(`Products request failed with status ${response.status}`);
     const data = await response.json();
     products = Array.isArray(data) ? data : [];

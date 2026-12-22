@@ -1,4 +1,5 @@
-const { Review } = require('../models');
+const { Review, Product } = require('../models');
+const { createTransporter, escapeHtml, getMailConfig } = require('../utils/mailer');
 
 exports.getReviews = async (req, res, next) => {
     try {
@@ -58,7 +59,42 @@ exports.createReview = async (req, res, next) => {
             rating,
             comment
         });
+
         res.status(201).json(review);
+
+        // Send background email notification to shop owner (non-blocking)
+        const transporter = createTransporter();
+        const mailCfg = getMailConfig();
+        if (transporter && mailCfg) {
+            void (async () => {
+                try {
+                    let targetLabel = 'Đánh giá chung cửa hàng';
+                    if (productId) {
+                        const prod = await Product.findByPk(productId, { attributes: ['name', 'slug'] });
+                        if (prod) targetLabel = `Sản phẩm: ${prod.name}`;
+                    }
+                    const stars = '★'.repeat(rating) + '☆'.repeat(5 - rating);
+                    await transporter.sendMail({
+                        from: mailCfg.from,
+                        to: mailCfg.receiver,
+                        subject: `[HyperLane Đánh giá ${rating}★] ${review.userName} vừa gửi đánh giá mới`,
+                        html: `
+                            <div style="font-family: Arial, sans-serif; line-height: 1.6; color: #171717; max-width: 600px;">
+                                <p style="letter-spacing: 0.25em; font-size: 12px; color: #737373;">HYPERLANE REVIEWS</p>
+                                <h2 style="margin: 8px 0 12px;">Đánh giá mới từ ${escapeHtml(review.userName)}</h2>
+                                <p><strong>Mục:</strong> ${escapeHtml(targetLabel)}</p>
+                                <p><strong>Đánh giá:</strong> <span style="color: #d97706; font-size: 16px;">${stars}</span> (${rating}/5)</p>
+                                <div style="background: #f5f5f5; padding: 14px 16px; border-radius: 8px; margin: 14px 0;">
+                                    <p style="margin: 0; white-space: pre-line;">${escapeHtml(comment)}</p>
+                                </div>
+                            </div>
+                        `
+                    });
+                } catch (mailError) {
+                    console.error('Lỗi gửi email thông báo đánh giá:', mailError.message);
+                }
+            })();
+        }
     } catch (error) {
         next(error);
     }

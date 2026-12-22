@@ -33,8 +33,6 @@ export default function ReviewsSection() {
       setLoggedIn(Boolean(localStorage.getItem("token")));
       void loadReviews();
     });
-    const timer = window.setInterval(loadReviews, 10000);
-    return () => window.clearInterval(timer);
   }, []);
 
   useEffect(() => {

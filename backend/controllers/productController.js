@@ -1,4 +1,5 @@
 const { Product, Category, Variant, Size, Color, sequelize } = require('../models');
+const { getCache, setCache, invalidateCache } = require('../utils/cache');
 
 const productIncludeOptions = [
     {
@@ -89,11 +90,20 @@ const syncVariants = async (product, variants, transaction) => {
 
 const getAllProducts = async (req, res, next) => {
     try {
-        const products = await Product.findAll({
-            where: req.includeHidden ? undefined : { hidden: false },
-            order: [['createdAt', 'DESC'], ['id', 'DESC']],
-            include: productIncludeOptions
-        });
+        let products;
+        if (!req.includeHidden) {
+            products = getCache('products:public');
+        }
+        if (!products) {
+            products = await Product.findAll({
+                where: req.includeHidden ? undefined : { hidden: false },
+                order: [['createdAt', 'DESC'], ['id', 'DESC']],
+                include: productIncludeOptions
+            });
+            if (!req.includeHidden) {
+                setCache('products:public', products, 60 * 1000);
+            }
+        }
 
         const {
             q,
@@ -281,6 +291,7 @@ const createProduct = async (req, res, next) => {
 
         await syncVariants(newProduct, variants, transaction);
         await transaction.commit();
+        invalidateCache('products:');
 
         const createdProduct = await Product.findByPk(newProduct.id, {
             include: productIncludeOptions
@@ -311,6 +322,7 @@ const updateProduct = async (req, res, next) => {
 
         await syncVariants(product, variants, transaction);
         await transaction.commit();
+        invalidateCache('products:');
 
         const updatedProduct = await Product.findByPk(req.params.id, {
             include: productIncludeOptions

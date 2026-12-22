@@ -161,6 +161,8 @@ export default function ProductsCard({
           <img
             src={activeColorImage}
             alt={product.name}
+            loading="lazy"
+            decoding="async"
             className={`h-full w-full object-cover transition duration-700 ease-out group-hover:scale-105 ${
               secondImage ? "group-hover:opacity-0" : ""
             }`}
@@ -169,6 +171,8 @@ export default function ProductsCard({
             <img
               src={secondImage}
               alt={`${product.name} - góc nhìn khác`}
+              loading="lazy"
+              decoding="async"
               className="absolute inset-0 h-full w-full object-cover opacity-0 transition duration-700 ease-out group-hover:scale-105 group-hover:opacity-100"
             />
           )}

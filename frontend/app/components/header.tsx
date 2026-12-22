@@ -84,9 +84,12 @@ export default function Header() {
             return;
         }
         const timer = window.setTimeout(() => {
-            fetch(`${process.env.NEXT_PUBLIC_API_BASE}/api/products`)
+            fetch(`${process.env.NEXT_PUBLIC_API_BASE}/api/products?q=${encodeURIComponent(value)}&limit=5&paginated=true`)
                 .then((response) => response.json())
-                .then((data) => setResults(Array.isArray(data) ? data.filter((product) => product.name?.toLowerCase().includes(value.toLowerCase())).slice(0, 5) : []))
+                .then((data) => {
+                    const list = Array.isArray(data) ? data : Array.isArray(data?.items) ? data.items : [];
+                    setResults(list.slice(0, 5));
+                })
                 .catch(() => setResults([]));
         }, 250);
         return () => window.clearTimeout(timer);
