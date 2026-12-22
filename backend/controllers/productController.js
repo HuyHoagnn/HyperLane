@@ -47,7 +47,8 @@ const syncVariants = async (product, variants, transaction) => {
             sizeId: size.id,
             colorId: color.id,
             price: Math.max(0, Number(item.price)),
-            stock: Math.max(0, Number(item.stock || 0))
+            stock: Math.max(0, Number(item.stock || 0)),
+            image: typeof item.image === 'string' && item.image.trim() ? item.image.trim() : null
         };
 
         if (item.id) {

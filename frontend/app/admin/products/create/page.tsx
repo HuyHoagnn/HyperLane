@@ -8,7 +8,7 @@ import ImageUploadButton from "../../components/ImageUploadButton";
 
 const API = process.env.NEXT_PUBLIC_API_BASE;
 
-type VariantRow = { size: string; color: string; price: string; stock: string };
+type VariantRow = { size: string; color: string; price: string; stock: string; image: string };
 type ProductOptions = { sizes: string[]; colors: string[] };
 type CategoryOption = { id: number; name: string };
 
@@ -23,7 +23,7 @@ export default function AdminProductCreatePage() {
   const [specs, setSpecs] = useState("");
   const [hot, setHot] = useState(false);
   const [variants, setVariants] = useState<VariantRow[]>([
-    { size: "", color: "", price: "0", stock: "0" },
+    { size: "", color: "", price: "0", stock: "0", image: "" },
   ]);
   const [options, setOptions] = useState<ProductOptions>({ sizes: [], colors: [] });
   const [categories, setCategories] = useState<CategoryOption[]>([]);
@@ -203,9 +203,9 @@ export default function AdminProductCreatePage() {
         </label>
 
         <div>
-          <p className="text-sm mb-2 font-medium">Biến thể (size / màu / giá / tồn kho)</p>
+          <p className="text-sm mb-2 font-medium">Biến thể (size / màu / giá / tồn kho / ảnh màu)</p>
           {variants.map((v, i) => (
-            <div key={i} className="flex gap-2 mb-2 items-center">
+            <div key={i} className="flex flex-wrap gap-2 mb-2 items-center">
               <select
                 value={v.size}
                 onChange={(e) => updateVariant(i, "size", e.target.value)}
@@ -238,6 +238,12 @@ export default function AdminProductCreatePage() {
                 className="w-24 border px-2 py-1"
                 type="number"
               />
+              <input
+                placeholder="URL ảnh theo màu (không bắt buộc)"
+                value={v.image}
+                onChange={(e) => updateVariant(i, "image", e.target.value)}
+                className="min-w-[180px] flex-1 border px-2 py-1 text-xs"
+              />
               <button
                 type="button"
                 onClick={() => setVariants((prev) => prev.filter((_, idx) => idx !== i))}
@@ -252,7 +258,7 @@ export default function AdminProductCreatePage() {
             onClick={() =>
               setVariants((prev) => [
                 ...prev,
-                { size: "", color: "", price: "0", stock: "0" },
+                { size: "", color: "", price: "0", stock: "0", image: "" },
               ])
             }
             className="text-blue-500 text-sm"

@@ -21,6 +21,7 @@ type ProductVariant = {
   stock: number;
   size: string;
   color: string;
+  image?: string | null;
 };
 
 type ProductData = {
@@ -117,7 +118,12 @@ export default function ProductDetailClient({ slug }: { slug: string }) {
           setSelectedVariant(defaultVariant);
           setSelectedColor(defaultVariant.color);
         }
-        setSelectedImage(normalizedProduct.thumbnail || normalizedProduct.images?.[0] || "/placeholder-product.svg");
+        setSelectedImage(
+          defaultVariant?.image ||
+            normalizedProduct.thumbnail ||
+            normalizedProduct.images?.[0] ||
+            "/placeholder-product.svg"
+        );
 
         const relatedRes = await fetch(`${process.env.NEXT_PUBLIC_API_BASE}/api/products/related/${slug}`, {
           cache: "no-store",
@@ -144,7 +150,18 @@ export default function ProductDetailClient({ slug }: { slug: string }) {
     [product, selectedColor]
   );
   const gallery = useMemo(
-    () => (product ? [...new Set([product.thumbnail, ...(product.images || [])].filter(Boolean))] : []),
+    () =>
+      product
+        ? [
+            ...new Set(
+              [
+                product.thumbnail,
+                ...product.variants.map((v) => v.image || ""),
+                ...(product.images || []),
+              ].filter(Boolean)
+            ),
+          ]
+        : [],
     [product]
   );
 
@@ -174,6 +191,9 @@ export default function ProductDetailClient({ slug }: { slug: string }) {
       setSelectedColor(color);
       setSelectedVariant(variant);
       setQuantity(1);
+      if (variant.image) {
+        setSelectedImage(variant.image);
+      }
     }
   };
 

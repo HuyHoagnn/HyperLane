@@ -160,6 +160,13 @@ db.sequelize.authenticate()
         throw error;
     }
 }))
+.then(() => db.sequelize.query(
+    'ALTER TABLE variants ADD COLUMN image TEXT NULL'
+).catch((error) => {
+    if (error.original?.errno !== 1060 && error.parent?.errno !== 1060) {
+        throw error;
+    }
+}))
 .then(() => db.Review.sync())
 .then(() => db.sequelize.query(
     'ALTER TABLE reviews ADD COLUMN productId INT NULL'

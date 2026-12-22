@@ -98,10 +98,15 @@ export default function ProductsCard({
     return Number(variants[0]?.price || 0);
   }, [variantsForColor, variants]);
 
+  const activeColorImage = useMemo(() => {
+    const withImage = variantsForColor.find((v) => v.image);
+    return withImage?.image || product.thumbnail || "/placeholder-product.svg";
+  }, [variantsForColor, product.thumbnail]);
+
   const secondImage = useMemo(() => {
     if (!Array.isArray(product.images)) return "";
-    return product.images.find((img) => img && img !== product.thumbnail) || "";
-  }, [product.images, product.thumbnail]);
+    return product.images.find((img) => img && img !== activeColorImage) || "";
+  }, [product.images, activeColorImage]);
 
   const addVariantToCart = (variant: ProductVariant) => {
     const variantStock = Number(variant.stock || 0);
@@ -124,7 +129,7 @@ export default function ProductsCard({
         variantId: variant.id.toString(),
         name: product.name,
         price: Number(variant.price),
-        thumbnail: product.thumbnail,
+        thumbnail: variant.image || activeColorImage || product.thumbnail,
         color: variantName(variant.color),
         size: variantName(variant.size),
         stock: variantStock,
@@ -154,7 +159,7 @@ export default function ProductsCard({
       <div className="relative aspect-[3/4] overflow-hidden rounded-2xl bg-neutral-100 shadow-sm transition duration-500 group-hover:shadow-xl dark:bg-neutral-800">
         <Link href={`/sanpham/${product.slug}`} className="block h-full w-full">
           <img
-            src={product.thumbnail || "/placeholder-product.svg"}
+            src={activeColorImage}
             alt={product.name}
             className={`h-full w-full object-cover transition duration-700 ease-out group-hover:scale-105 ${
               secondImage ? "group-hover:opacity-0" : ""

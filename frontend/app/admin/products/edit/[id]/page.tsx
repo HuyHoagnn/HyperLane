@@ -8,7 +8,7 @@ import ImageUploadButton from "../../../components/ImageUploadButton";
 
 const API = process.env.NEXT_PUBLIC_API_BASE;
 
-type VariantRow = { id?: number; size: string; color: string; price: string; stock: string };
+type VariantRow = { id?: number; size: string; color: string; price: string; stock: string; image: string };
 type ProductOptions = { sizes: string[]; colors: string[] };
 type CategoryOption = { id: number; name: string };
 type ProductResponse = {
@@ -27,6 +27,7 @@ type ProductResponse = {
     color: string | { name: string };
     price: number;
     stock: number;
+    image?: string | null;
   }>;
 };
 
@@ -104,6 +105,7 @@ export default function AdminProductEditPage({
               color: typeof v.color === "object" ? v.color.name : v.color,
               price: String(v.price),
               stock: String(v.stock),
+              image: v.image || "",
             }))
           );
         }
@@ -310,6 +312,12 @@ export default function AdminProductEditPage({
                 onChange={(event) => updateVariant(i, "stock", event.target.value)}
                 className="w-24 border px-2 py-1"
               />
+              <input
+                placeholder="URL ảnh theo màu (không bắt buộc)"
+                value={v.image}
+                onChange={(event) => updateVariant(i, "image", event.target.value)}
+                className="min-w-[180px] flex-1 border px-2 py-1 text-xs"
+              />
               <button
                 type="button"
                 onClick={() => setVariants((prev) => prev.filter((_, index) => index !== i))}
@@ -322,7 +330,7 @@ export default function AdminProductEditPage({
           <button
             type="button"
             onClick={() =>
-              setVariants((prev) => [...prev, { size: "", color: "", price: "0", stock: "0" }])
+              setVariants((prev) => [...prev, { size: "", color: "", price: "0", stock: "0", image: "" }])
             }
             className="text-sm text-blue-500"
           >

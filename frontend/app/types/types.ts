@@ -44,4 +44,5 @@ export interface ProductVariant {
     color: string | { id?: number | string; name: string };
     price: number;
     stock: number;
+    image?: string | null;
 }

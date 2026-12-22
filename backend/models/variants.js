@@ -49,6 +49,11 @@ module.exports = (sequelize, DataTypes) => {
             type: DataTypes.INTEGER,
             allowNull: false,
             defaultValue: 0
+        },
+
+        image: {
+            type: DataTypes.TEXT,
+            allowNull: true
         }
     }, {
         sequelize,
