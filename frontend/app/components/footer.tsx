@@ -92,7 +92,7 @@ export default function Footer() {
 
                     <ul className="space-y-5 text-sm text-neutral-600 leading-7">
                         <li>Thanh Hóa, Việt Nam</li>
-                        <li>0123 456 789</li>
+                        <li><a href="tel:0333604993" className="hover:text-black transition">0333 604 993</a></li>
                         <li>support@hyperlane.com</li>
                     </ul>
                 </div>

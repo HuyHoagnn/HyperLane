@@ -17,6 +17,7 @@ db.DiscountAmount = require('./discountAmount')(sequelize, Sequelize);
 db.Order = require('./order')(sequelize, Sequelize);
 db.OrderItem = require('./orderItem')(sequelize, Sequelize);
 db.Wishlist = require('./wishlist')(sequelize, Sequelize);
+db.ContactMessage = require('./contactMessage')(sequelize, Sequelize);
 
 Object.keys(db).forEach(modelName => {
     if (db[modelName].associate) {

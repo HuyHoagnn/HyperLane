@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { BarChart3, Boxes, LayoutDashboard, LogOut, Menu, Moon, ShoppingBag, Sun, Users, X } from "lucide-react";
+import { BarChart3, Boxes, LayoutDashboard, LogOut, Mail, Menu, Moon, ShoppingBag, Sun, Users, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useTheme } from "../../context/ThemeContext";
 
@@ -11,6 +11,7 @@ const navigation = [
   { href: "/admin/products", label: "Sản phẩm", icon: ShoppingBag },
   { href: "/admin/categories", label: "Danh mục", icon: Boxes },
   { href: "/admin/orders", label: "Đơn hàng", icon: BarChart3 },
+  { href: "/admin/contacts", label: "Liên hệ", icon: Mail },
   { href: "#", label: "Khách hàng", icon: Users },
 ];
 

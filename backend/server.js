@@ -24,6 +24,7 @@ const paymentRouter = require('./routes/paymentRoutes.js');
 const orderRouter = require('./routes/orderRoutes.js');
 const chatRouter = require('./routes/chatRoutes.js');
 const wishlistRouter = require('./routes/wishlistRoutes.js');
+const contactRouter = require('./routes/contactRoutes.js');
 const { handleWebhook } = require('./controllers/stripeController.js');
 
 app.use(cookieParser()); // Sử dụng cookie-parser để phân tích cookie
@@ -129,17 +130,7 @@ app.use('/api/payments', paymentRouter);
 app.use('/api/orders', orderRouter);
 app.use('/api/chat', chatRouter);
 app.use('/api/wishlist', wishlistRouter);
-app.post('/api/contact', (req, res) => {
-    const name = typeof req.body?.name === 'string' ? req.body.name.trim() : '';
-    const email = typeof req.body?.email === 'string' ? req.body.email.trim() : '';
-    const message = typeof req.body?.message === 'string' ? req.body.message.trim() : '';
-    if (!name || !email || !message) {
-        return res.status(400).json({ message: 'Vui lòng nhập đầy đủ họ tên, email và nội dung liên hệ.' });
-    }
-    return res.status(201).json({
-        message: 'Cảm ơn bạn đã liên hệ! Đội ngũ HyperLane đã tiếp nhận và sẽ phản hồi sớm nhất.'
-    });
-});
+app.use('/api/contact', contactRouter);
 app.use(errorHandlerMiddleware);
 
 db.sequelize.authenticate()
@@ -176,6 +167,7 @@ db.sequelize.authenticate()
     }
 }))
 .then(() => db.Wishlist.sync())
+.then(() => db.ContactMessage.sync())
 .then(() => db.DiscountAmount.sync())
 .then(() => db.Order.sync())
 .then(() => db.OrderItem.sync())

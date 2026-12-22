@@ -80,7 +80,7 @@ export default function ContactPage() {
           <p className="mb-8 text-[10px] uppercase tracking-[0.3em] text-neutral-500">Thông tin liên hệ</p>
           <div className="space-y-7">
             <ContactDetail icon={<MapPin size={18} />} label="Studio" value="Thanh Hóa, Việt Nam" />
-            <ContactDetail icon={<Phone size={18} />} label="Điện thoại" value="0123 456 789" href="tel:0123456789" />
+            <ContactDetail icon={<Phone size={18} />} label="Điện thoại" value="0333 604 993" href="tel:0333604993" />
             <ContactDetail icon={<Mail size={18} />} label="Email" value="support@hyperlane.com" href="mailto:support@hyperlane.com" />
           </div>
           <div className="mt-12 overflow-hidden rounded-2xl border border-neutral-200 dark:border-neutral-800">
