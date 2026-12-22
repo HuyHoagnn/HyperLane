@@ -74,7 +74,16 @@ exports.createCheckoutSession = async (req, res, next) => {
             : 0;
         const shippingFee = subtotal >= 500000 ? 0 : 30000;
 
-        const appUrl = (process.env.FRONTEND_URL || 'http://localhost:3000').replace(/\/$/, '');
+        const allowedUrls = (process.env.FRONTEND_URL || 'http://localhost:3000')
+            .split(',')
+            .map((origin) => origin.trim().replace(/\/$/, ''))
+            .filter(Boolean);
+        const requestOrigin = typeof req.headers.origin === 'string'
+            ? req.headers.origin.trim().replace(/\/$/, '')
+            : '';
+        const appUrl = allowedUrls.includes(requestOrigin)
+            ? requestOrigin
+            : (allowedUrls[0] || 'http://localhost:3000');
         const stripe = getStripeClient();
         let coupon;
         if (discountValue > 0) {
