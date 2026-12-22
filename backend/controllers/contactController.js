@@ -7,13 +7,16 @@ const createTransporter = () => {
     if (!user || !pass) return null;
 
     const host = process.env.SMTP_HOST?.trim() || 'smtp.gmail.com';
-    const port = Number(process.env.SMTP_PORT) || 465;
+    const port = Number(process.env.SMTP_PORT) || 587;
     const secure = process.env.SMTP_SECURE ? process.env.SMTP_SECURE === 'true' : port === 465;
 
     return nodemailer.createTransport({
         host,
         port,
         secure,
+        connectionTimeout: 8000,
+        greetingTimeout: 8000,
+        socketTimeout: 10000,
         auth: { user, pass }
     });
 };
@@ -47,60 +50,59 @@ exports.createContact = async (req, res, next) => {
             status: 'new'
         });
 
-        let emailSent = false;
         const transporter = createTransporter();
         if (transporter) {
             const receiver = process.env.CONTACT_RECEIVER_EMAIL?.trim() || process.env.SMTP_USER.trim();
             const fromHeader = `"HyperLane Studio" <${process.env.SMTP_USER.trim()}>`;
 
-            try {
-                // 1. Send notification email to shop owner
-                await transporter.sendMail({
-                    from: fromHeader,
-                    to: receiver,
-                    replyTo: email,
-                    subject: `[HyperLane Liên hệ #${saved.id}] Tin nhắn mới từ ${name}`,
-                    html: `
-                        <div style="font-family: Arial, sans-serif; line-height: 1.6; color: #171717; max-width: 600px;">
-                            <h2 style="margin: 0 0 12px;">Tin nhắn liên hệ mới từ website HyperLane</h2>
-                            <p><strong>Họ và tên:</strong> ${escapeHtml(name)}</p>
-                            <p><strong>Email:</strong> ${escapeHtml(email)}</p>
-                            <p><strong>Số điện thoại:</strong> ${escapeHtml(phone || 'Không cung cấp')}</p>
-                            <hr style="border: none; border-top: 1px solid #e5e5e5; margin: 16px 0;" />
-                            <p style="white-space: pre-line;">${escapeHtml(message)}</p>
-                            <hr style="border: none; border-top: 1px solid #e5e5e5; margin: 16px 0;" />
-                            <p style="font-size: 12px; color: #737373;">Bạn có thể bấm Trả lời (Reply) trực tiếp email này để phản hồi khách hàng.</p>
-                        </div>
-                    `
-                });
-
-                // 2. Send auto-reply confirmation to customer
-                await transporter.sendMail({
-                    from: fromHeader,
-                    to: email,
-                    subject: 'HyperLane đã nhận được tin nhắn của bạn',
-                    html: `
-                        <div style="font-family: Arial, sans-serif; line-height: 1.6; color: #171717; max-width: 600px;">
-                            <p style="letter-spacing: 0.25em; font-size: 12px; color: #737373;">HYPERLANE</p>
-                            <h2 style="font-weight: 400; margin: 8px 0 16px;">Cảm ơn ${escapeHtml(name)} đã liên hệ!</h2>
-                            <p>Đội ngũ chăm sóc khách hàng của HyperLane đã tiếp nhận tin nhắn của bạn và sẽ phản hồi trong thời gian sớm nhất (Thứ 2 – Thứ 7, 08:30 – 17:30).</p>
-                            <div style="background: #f5f5f5; padding: 14px 16px; border-radius: 8px; margin: 16px 0;">
-                                <p style="margin: 0 0 6px; font-size: 12px; color: #737373;">Nội dung bạn đã gửi:</p>
-                                <p style="margin: 0; white-space: pre-line;">${escapeHtml(message)}</p>
+            // Send emails in background so the HTTP response never hangs if SMTP is slow/blocked
+            void (async () => {
+                try {
+                    await transporter.sendMail({
+                        from: fromHeader,
+                        to: receiver,
+                        replyTo: email,
+                        subject: `[HyperLane Liên hệ #${saved.id}] Tin nhắn mới từ ${name}`,
+                        html: `
+                            <div style="font-family: Arial, sans-serif; line-height: 1.6; color: #171717; max-width: 600px;">
+                                <h2 style="margin: 0 0 12px;">Tin nhắn liên hệ mới từ website HyperLane</h2>
+                                <p><strong>Họ và tên:</strong> ${escapeHtml(name)}</p>
+                                <p><strong>Email:</strong> ${escapeHtml(email)}</p>
+                                <p><strong>Số điện thoại:</strong> ${escapeHtml(phone || 'Không cung cấp')}</p>
+                                <hr style="border: none; border-top: 1px solid #e5e5e5; margin: 16px 0;" />
+                                <p style="white-space: pre-line;">${escapeHtml(message)}</p>
+                                <hr style="border: none; border-top: 1px solid #e5e5e5; margin: 16px 0;" />
+                                <p style="font-size: 12px; color: #737373;">Bạn có thể bấm Trả lời (Reply) trực tiếp email này để phản hồi khách hàng.</p>
                             </div>
-                            <p style="font-size: 13px; color: #525252;">Hotline hỗ trợ nhanh: <strong>0333 604 993</strong></p>
-                        </div>
-                    `
-                });
-                emailSent = true;
-            } catch (mailError) {
-                console.error('Lỗi gửi email liên hệ (tin nhắn vẫn đã được lưu DB):', mailError.message);
-            }
+                        `
+                    });
+
+                    await transporter.sendMail({
+                        from: fromHeader,
+                        to: email,
+                        subject: 'HyperLane đã nhận được tin nhắn của bạn',
+                        html: `
+                            <div style="font-family: Arial, sans-serif; line-height: 1.6; color: #171717; max-width: 600px;">
+                                <p style="letter-spacing: 0.25em; font-size: 12px; color: #737373;">HYPERLANE</p>
+                                <h2 style="font-weight: 400; margin: 8px 0 16px;">Cảm ơn ${escapeHtml(name)} đã liên hệ!</h2>
+                                <p>Đội ngũ chăm sóc khách hàng của HyperLane đã tiếp nhận tin nhắn của bạn và sẽ phản hồi trong thời gian sớm nhất (Thứ 2 – Thứ 7, 08:30 – 17:30).</p>
+                                <div style="background: #f5f5f5; padding: 14px 16px; border-radius: 8px; margin: 16px 0;">
+                                    <p style="margin: 0 0 6px; font-size: 12px; color: #737373;">Nội dung bạn đã gửi:</p>
+                                    <p style="margin: 0; white-space: pre-line;">${escapeHtml(message)}</p>
+                                </div>
+                                <p style="font-size: 13px; color: #525252;">Hotline hỗ trợ nhanh: <strong>0333 604 993</strong></p>
+                            </div>
+                        `
+                    });
+                    console.log(`Đã gửi email liên hệ #${saved.id} thành công.`);
+                } catch (mailError) {
+                    console.error('Lỗi gửi email liên hệ (tin nhắn vẫn đã được lưu DB):', mailError.message);
+                }
+            })();
         }
 
         return res.status(201).json({
             id: saved.id,
-            emailSent,
             message: 'Cảm ơn bạn đã liên hệ! Đội ngũ HyperLane đã tiếp nhận và sẽ phản hồi sớm nhất.'
         });
     } catch (error) {
