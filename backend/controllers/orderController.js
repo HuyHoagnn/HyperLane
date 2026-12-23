@@ -250,6 +250,53 @@ exports.cancelMyOrder = async (req, res, next) => {
     }
 };
 
+exports.adminCancelOrder = async (req, res, next) => {
+    const transaction = await sequelize.transaction();
+    try {
+        const reason = typeof req.body?.reason === 'string' ? req.body.reason.trim() : '';
+        if (!reason || reason.length < 3) {
+            await transaction.rollback();
+            return res.status(400).json({ message: 'Vui lòng nhập lý do hủy/từ chối đơn hàng (ít nhất 3 ký tự)' });
+        }
+
+        const order = await Order.findByPk(req.params.id, {
+            include: [{ model: OrderItem, as: 'items' }],
+            transaction,
+            lock: true
+        });
+        if (!order) {
+            await transaction.rollback();
+            return res.status(404).json({ message: 'Không tìm thấy đơn hàng' });
+        }
+        if (order.status === 'cancelled') {
+            await transaction.rollback();
+            return res.status(409).json({ message: 'Đơn hàng này đã được hủy trước đó' });
+        }
+        if (order.status === 'completed') {
+            await transaction.rollback();
+            return res.status(409).json({ message: 'Không thể hủy đơn hàng đã hoàn thành' });
+        }
+
+        for (const item of order.items) {
+            await Variant.increment('stock', { by: item.quantity, where: { id: item.variantId }, transaction });
+        }
+
+        await order.update(
+            { status: 'cancelled', cancelledAt: new Date(), cancelReason: reason.slice(0, 255) },
+            { transaction }
+        );
+        await transaction.commit();
+        invalidateCache('products:');
+        return res.json({
+            message: 'Đã hủy/từ chối đơn hàng và hoàn lại tồn kho',
+            order
+        });
+    } catch (error) {
+        await transaction.rollback();
+        return next(error);
+    }
+};
+
 exports.updateOrderStatus = async (req, res, next) => {
     try {
         const nextStatus = req.body.status;

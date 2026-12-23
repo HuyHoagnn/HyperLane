@@ -113,6 +113,14 @@ const FILTER_TABS = [
   { key: "cancelled", label: "Đã hủy" },
 ];
 
+const ADMIN_CANCEL_REASONS = [
+  "Hết hàng trong kho",
+  "Không liên hệ được khách hàng",
+  "Khách hàng yêu cầu hủy đơn",
+  "Thông tin giao hàng không hợp lệ",
+  "Nghi ngờ đơn hàng ảo / spam",
+];
+
 export default function AdminOrdersPage() {
   const router = useRouter();
   const { showToast } = useToast();
@@ -127,6 +135,9 @@ export default function AdminOrdersPage() {
   const [search, setSearch] = useState("");
   const [paymentFilter, setPaymentFilter] = useState("all");
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
+  const [cancelTarget, setCancelTarget] = useState<Order | null>(null);
+  const [cancelReason, setCancelReason] = useState("");
+  const [cancelling, setCancelling] = useState(false);
 
   const getToken = useCallback(() => {
     const token = localStorage.getItem("token");
@@ -244,6 +255,60 @@ export default function AdminOrdersPage() {
       );
     } finally {
       setUpdatingId(null);
+    }
+  };
+
+  const openCancelModal = (order: Order) => {
+    setCancelTarget(order);
+    setCancelReason("");
+  };
+
+  const handleAdminCancel = async () => {
+    if (!cancelTarget) return;
+    const trimmedReason = cancelReason.trim();
+    if (trimmedReason.length < 3) {
+      showToast("Vui lòng nhập lý do hủy/từ chối đơn hàng (tối thiểu 3 ký tự)", "error");
+      return;
+    }
+    const token = getToken();
+    if (!token) {
+      router.replace("/login");
+      return;
+    }
+
+    setCancelling(true);
+    setError("");
+    try {
+      const response = await fetch(`${API}/api/orders/admin/${cancelTarget.id}/cancel`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ reason: trimmedReason }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        const msg = data.message || "Không thể hủy đơn hàng";
+        setError(msg);
+        showToast(msg, "error");
+        return;
+      }
+
+      const patchCancelled = (item: Order): Order =>
+        item.id === cancelTarget.id
+          ? {
+              ...item,
+              status: "cancelled",
+              cancelReason: trimmedReason,
+              cancelledAt: new Date().toISOString(),
+            }
+          : item;
+
+      setOrders((current) => current.map(patchCancelled));
+      setSelectedOrder((current) => (current ? patchCancelled(current) : null));
+      showToast(`Đã hủy đơn #${cancelTarget.id} và hoàn lại tồn kho`, "success");
+      setCancelTarget(null);
+      setCancelReason("");
+    } finally {
+      setCancelling(false);
     }
   };
 
@@ -533,44 +598,44 @@ export default function AdminOrdersPage() {
                   className="group cursor-pointer rounded-2xl border border-neutral-200 bg-white p-5 transition hover:border-neutral-400 hover:shadow-md dark:border-neutral-800 dark:bg-[#171717] dark:hover:border-neutral-600 md:p-6"
                 >
                   {/* Top row */}
-                  <div className="flex flex-wrap items-start justify-between gap-4">
-                    <div className="flex items-start gap-4">
+                  <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+                    <div className="flex min-w-0 flex-1 items-start gap-3.5">
                       {/* Stacked Thumbnails */}
-                      <div className="relative flex -space-x-3">
-                        {(order.items || []).slice(0, 3).map((item, idx) => (
+                      <div className="flex shrink-0 -space-x-2">
+                        {(order.items || []).slice(0, 2).map((item, idx) => (
                           <img
                             key={item.id ?? idx}
                             src={item.thumbnail || "/placeholder-product.svg"}
                             alt={item.productName || item.name || "Sản phẩm"}
-                            className="h-14 w-12 rounded-xl border-2 border-white bg-neutral-100 object-cover shadow-xs dark:border-[#171717] dark:bg-neutral-800"
+                            className="h-14 w-12 shrink-0 rounded-xl border-2 border-white bg-neutral-100 object-cover shadow-xs dark:border-[#171717] dark:bg-neutral-800"
                           />
                         ))}
                         {(!order.items || order.items.length === 0) && (
-                          <div className="flex h-14 w-12 items-center justify-center rounded-xl bg-neutral-100 text-neutral-400 dark:bg-neutral-800">
+                          <div className="flex h-14 w-12 shrink-0 items-center justify-center rounded-xl bg-neutral-100 text-neutral-400 dark:bg-neutral-800">
                             <Package size={18} />
                           </div>
                         )}
                       </div>
 
-                      <div>
-                        <div className="flex flex-wrap items-center gap-2.5">
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-2">
                           <span className="font-mono text-xs font-semibold tracking-wider text-neutral-900 dark:text-white">
                             #{order.id}
                           </span>
                           <span
-                            className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${meta.badge}`}
+                            className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${meta.badge}`}
                           >
                             <span className={`h-1.5 w-1.5 rounded-full ${meta.dot}`} />
                             {meta.label}
                           </span>
-                          <span className="inline-flex items-center gap-1 rounded-full border border-neutral-200 px-2.5 py-0.5 text-[11px] text-neutral-600 dark:border-neutral-700 dark:text-neutral-300">
+                          <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-neutral-200 px-2.5 py-0.5 text-[11px] text-neutral-600 dark:border-neutral-700 dark:text-neutral-300">
                             {isStripe ? <CreditCard size={11} /> : <Wallet size={11} />}
                             {isStripe ? "Stripe" : "COD"} ·{" "}
                             {order.paymentStatus === "paid" ? "Đã thanh toán" : "Chưa thanh toán"}
                           </span>
                         </div>
 
-                        <p className="mt-2 text-sm font-medium text-neutral-900 dark:text-neutral-100">
+                        <p className="mt-2 truncate text-sm font-medium text-neutral-900 dark:text-neutral-100">
                           {order.shippingName}
                           {order.shippingPhone && (
                             <span className="ml-2 font-normal text-neutral-500">
@@ -598,12 +663,12 @@ export default function AdminOrdersPage() {
                       </div>
                     </div>
 
-                    <div className="text-right">
-                      <p className="text-xl font-medium tracking-tight">
+                    <div className="flex items-baseline justify-between border-t border-neutral-100 pt-3 dark:border-neutral-800 sm:block sm:shrink-0 sm:border-0 sm:pt-0 sm:text-right">
+                      <p className="text-lg font-semibold tracking-tight sm:text-xl sm:font-medium">
                         {formatPrice(Number(order.total))}₫
                       </p>
                       {order.discountCode && (
-                        <p className="mt-1 text-[11px] text-emerald-600 dark:text-emerald-400">
+                        <p className="text-[11px] text-emerald-600 dark:text-emerald-400 sm:mt-1">
                           Mã {order.discountCode} (-{formatPrice(Number(order.discountAmount || 0))}₫)
                         </p>
                       )}
@@ -648,17 +713,31 @@ export default function AdminOrdersPage() {
                       </div>
                     )}
 
-                    <div className="flex items-center justify-end gap-2.5">
+                    <div className="flex flex-wrap items-center justify-end gap-2">
                       <button
                         type="button"
                         onClick={(e) => {
                           e.stopPropagation();
                           setSelectedOrder(order);
                         }}
-                        className="inline-flex items-center gap-1.5 rounded-full border border-neutral-300 px-4 py-2 text-xs font-medium transition hover:border-black dark:border-neutral-700 dark:hover:border-white"
+                        className="inline-flex items-center gap-1.5 rounded-full border border-neutral-300 px-3.5 py-2 text-xs font-medium transition hover:border-black dark:border-neutral-700 dark:hover:border-white"
                       >
                         <Eye size={14} /> Chi tiết
                       </button>
+
+                      {order.status !== "cancelled" && order.status !== "completed" && (
+                        <button
+                          type="button"
+                          disabled={updatingId === order.id}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            openCancelModal(order);
+                          }}
+                          className="inline-flex items-center gap-1.5 rounded-full border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-medium text-rose-600 transition hover:border-rose-400 hover:bg-rose-100 disabled:opacity-50 dark:border-rose-900/60 dark:bg-rose-950/30 dark:text-rose-300 dark:hover:bg-rose-950/60"
+                        >
+                          <XCircle size={14} /> Từ chối / Hủy
+                        </button>
+                      )}
 
                       {nextStatus && (
                         <button
@@ -694,8 +773,115 @@ export default function AdminOrdersPage() {
           updating={updatingId === selectedOrder.id}
           onClose={() => setSelectedOrder(null)}
           onAdvance={() => void updateStatus(selectedOrder)}
+          onReject={() => openCancelModal(selectedOrder)}
           onCopy={copyText}
         />
+      )}
+
+      {/* Admin Cancel / Reject Order Modal */}
+      {cancelTarget && (
+        <div className="fixed inset-0 z-[90] flex items-center justify-center p-4">
+          <div
+            className="fixed inset-0 bg-black/60 backdrop-blur-[2px]"
+            onClick={() => !cancelling && setCancelTarget(null)}
+            aria-hidden="true"
+          />
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={`Từ chối hoặc hủy đơn hàng #${cancelTarget.id}`}
+            className="relative z-10 w-full max-w-md rounded-2xl border border-neutral-200 bg-white p-5 text-neutral-900 shadow-2xl dark:border-neutral-800 dark:bg-[#171717] dark:text-neutral-100 sm:p-6"
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="text-[10px] font-medium uppercase tracking-[0.25em] text-rose-500">
+                  Từ chối / Hủy đơn hàng
+                </p>
+                <h2 className="mt-1 text-lg font-medium">
+                  Đơn hàng <span className="font-mono">#{cancelTarget.id}</span>
+                </h2>
+                <p className="mt-1 text-xs text-neutral-500">
+                  Khách hàng: {cancelTarget.shippingName} · {formatPrice(Number(cancelTarget.total))}₫
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={cancelling}
+                onClick={() => setCancelTarget(null)}
+                aria-label="Đóng hộp thoại"
+                className="rounded-full p-1.5 text-neutral-400 transition hover:bg-neutral-100 hover:text-black dark:hover:bg-neutral-800 dark:hover:text-white"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <div className="mt-4">
+              <p className="mb-2 text-xs font-medium text-neutral-600 dark:text-neutral-300">
+                Chọn nhanh lý do
+              </p>
+              <div className="flex flex-wrap gap-1.5">
+                {ADMIN_CANCEL_REASONS.map((preset) => {
+                  const selected = cancelReason === preset;
+                  return (
+                    <button
+                      key={preset}
+                      type="button"
+                      onClick={() => setCancelReason(preset)}
+                      className={`rounded-full border px-3 py-1.5 text-xs transition ${
+                        selected
+                          ? "border-rose-500 bg-rose-50 text-rose-700 dark:border-rose-500 dark:bg-rose-950/50 dark:text-rose-300"
+                          : "border-neutral-200 bg-neutral-50 text-neutral-600 hover:border-neutral-400 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-300"
+                      }`}
+                    >
+                      {preset}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="mt-4">
+              <label
+                htmlFor="admin-cancel-reason"
+                className="mb-1.5 block text-xs font-medium text-neutral-600 dark:text-neutral-300"
+              >
+                Lý do cụ thể <span className="text-rose-500">*</span>
+              </label>
+              <textarea
+                id="admin-cancel-reason"
+                rows={3}
+                maxLength={255}
+                value={cancelReason}
+                onChange={(e) => setCancelReason(e.target.value)}
+                placeholder="Nhập lý do từ chối hoặc hủy đơn hàng..."
+                className="w-full rounded-xl border border-neutral-200 bg-neutral-50 p-3 text-sm outline-none transition focus:border-rose-500 focus:bg-white dark:border-neutral-700 dark:bg-[#121212] dark:focus:border-rose-400"
+              />
+              <p className="mt-1 text-[11px] text-neutral-400">
+                Tồn kho của các sản phẩm trong đơn sẽ được tự động hoàn lại.
+              </p>
+            </div>
+
+            <div className="mt-5 flex items-center justify-end gap-2.5">
+              <button
+                type="button"
+                disabled={cancelling}
+                onClick={() => setCancelTarget(null)}
+                className="rounded-full border border-neutral-300 px-4 py-2 text-xs font-medium transition hover:border-black dark:border-neutral-700 dark:hover:border-white"
+              >
+                Quay lại
+              </button>
+              <button
+                type="button"
+                disabled={cancelling || cancelReason.trim().length < 3}
+                onClick={() => void handleAdminCancel()}
+                className="inline-flex items-center gap-1.5 rounded-full bg-rose-600 px-5 py-2 text-xs font-medium text-white transition hover:bg-rose-700 disabled:opacity-50"
+              >
+                <XCircle size={14} />
+                {cancelling ? "Đang xử lý..." : "Xác nhận hủy đơn"}
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </AdminShell>
   );
@@ -739,12 +925,14 @@ function OrderDetailDrawer({
   updating,
   onClose,
   onAdvance,
+  onReject,
   onCopy,
 }: {
   order: Order;
   updating: boolean;
   onClose: () => void;
   onAdvance: () => void;
+  onReject: () => void;
   onCopy: (text: string, label: string) => void;
 }) {
   const meta = STATUS_META[order.status] || STATUS_META.pending;
@@ -753,9 +941,9 @@ function OrderDetailDrawer({
   const isStripe = order.paymentMethod === "stripe";
 
   return (
-    <div className="fixed inset-0 z-[70] flex justify-end">
+    <div className="fixed inset-0 z-[80] flex h-[100dvh] justify-end">
       <div
-        className="fixed inset-0 bg-black/50 backdrop-blur-[2px]"
+        className="fixed inset-0 bg-black/55 backdrop-blur-[2px]"
         onClick={onClose}
         aria-hidden="true"
       />
@@ -763,14 +951,16 @@ function OrderDetailDrawer({
         role="dialog"
         aria-modal="true"
         aria-label={`Chi tiết đơn hàng #${order.id}`}
-        className="relative z-10 flex h-full w-full max-w-xl flex-col bg-white text-neutral-900 shadow-2xl dark:bg-[#151515] dark:text-neutral-100"
+        className="relative z-10 flex h-[100dvh] w-full max-w-xl flex-col bg-white text-neutral-900 shadow-2xl dark:bg-[#151515] dark:text-neutral-100"
       >
         {/* Drawer Header */}
-        <div className="flex items-start justify-between border-b border-neutral-200 px-6 py-5 dark:border-neutral-800">
+        <div className="flex items-start justify-between border-b border-neutral-200 px-5 py-4 dark:border-neutral-800 sm:px-6 sm:py-5">
           <div>
-            <div className="flex items-center gap-2.5">
-              <p className="font-mono text-sm font-semibold">Đơn hàng #{order.id}</p>
-              <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${meta.badge}`}>
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="text-sm font-semibold">
+                Đơn hàng <span className="font-mono">#{order.id}</span>
+              </p>
+              <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${meta.badge}`}>
                 <span className={`h-1.5 w-1.5 rounded-full ${meta.dot}`} />
                 {meta.label}
               </span>
@@ -973,20 +1163,31 @@ function OrderDetailDrawer({
         </div>
 
         {/* Drawer Footer */}
-        <div className="flex items-center justify-end gap-3 border-t border-neutral-200 px-6 py-4 dark:border-neutral-800">
+        <div className="flex flex-wrap items-center justify-end gap-2.5 border-t border-neutral-200 bg-white px-5 py-4 pb-[max(1rem,env(safe-area-inset-bottom))] dark:border-neutral-800 dark:bg-[#151515] sm:px-6">
           <button
             type="button"
             onClick={onClose}
-            className="rounded-full border border-neutral-300 px-5 py-2.5 text-xs uppercase tracking-[0.16em] transition hover:border-black dark:border-neutral-700 dark:hover:border-white"
+            className="rounded-full border border-neutral-300 px-4 py-2.5 text-xs uppercase tracking-[0.14em] transition hover:border-black dark:border-neutral-700 dark:hover:border-white"
           >
             Đóng
           </button>
+          {order.status !== "cancelled" && order.status !== "completed" && (
+            <button
+              type="button"
+              disabled={updating}
+              onClick={onReject}
+              className="inline-flex items-center gap-1.5 rounded-full border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs font-medium uppercase tracking-[0.12em] text-rose-600 transition hover:border-rose-400 hover:bg-rose-100 disabled:opacity-50 dark:border-rose-900/60 dark:bg-rose-950/30 dark:text-rose-300"
+            >
+              <XCircle size={14} />
+              Từ chối / Hủy
+            </button>
+          )}
           {nextStatus && (
             <button
               type="button"
               disabled={updating}
               onClick={onAdvance}
-              className="inline-flex items-center gap-2 rounded-full bg-neutral-900 px-6 py-2.5 text-xs font-medium uppercase tracking-[0.16em] text-white transition hover:bg-neutral-700 disabled:opacity-50 dark:bg-white dark:text-black dark:hover:bg-neutral-200"
+              className="inline-flex items-center gap-2 rounded-full bg-neutral-900 px-5 py-2.5 text-xs font-medium uppercase tracking-[0.14em] text-white transition hover:bg-neutral-700 disabled:opacity-50 dark:bg-white dark:text-black dark:hover:bg-neutral-200"
             >
               <span>
                 {updating ? "Đang cập nhật..." : meta.nextAction || STATUS_META[nextStatus]?.label}

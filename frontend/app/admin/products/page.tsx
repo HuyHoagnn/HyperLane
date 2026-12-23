@@ -123,7 +123,92 @@ export default function AdminProductsPage() {
         )}
       </div>
 
-      <div className="overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm dark:border-neutral-800 dark:bg-[#171717]">
+      {/* Mobile Card View */}
+      <div className="space-y-3 md:hidden">
+        {paginatedProducts.map((product) => {
+          const minPrice = product.variants?.length
+            ? Math.min(...product.variants.map((v) => v.price))
+            : 0;
+          const totalStock =
+            product.variants?.reduce((total, variant) => total + variant.stock, 0) || 0;
+          return (
+            <div
+              key={product.id}
+              className={`rounded-2xl border border-neutral-200 bg-white p-4 shadow-xs dark:border-neutral-800 dark:bg-[#171717] ${
+                product.hidden ? "opacity-65" : ""
+              }`}
+            >
+              <div className="flex items-start gap-3.5">
+                {product.thumbnail ? (
+                  <img
+                    src={product.thumbnail}
+                    alt={product.name}
+                    className="h-16 w-14 shrink-0 rounded-xl bg-neutral-100 object-cover dark:bg-neutral-800"
+                    loading="lazy"
+                  />
+                ) : (
+                  <div className="flex h-16 w-14 shrink-0 items-center justify-center rounded-xl bg-neutral-100 text-[9px] uppercase text-neutral-400 dark:bg-neutral-800">
+                    No img
+                  </div>
+                )}
+                <div className="min-w-0 flex-1">
+                  <p className="line-clamp-2 text-sm font-medium leading-snug">{product.name}</p>
+                  <p className="mt-0.5 truncate text-xs text-neutral-400">/{product.slug}</p>
+                  <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                    <span className="whitespace-nowrap rounded-full bg-neutral-100 px-2.5 py-0.5 text-[11px] dark:bg-neutral-800">
+                      {product.category?.name || "Chưa phân loại"}
+                    </span>
+                    {product.hidden && (
+                      <span className="whitespace-nowrap rounded-full bg-orange-100 px-2.5 py-0.5 text-[11px] text-orange-700">
+                        Đang ẩn
+                      </span>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              <div className="mt-3.5 flex items-center justify-between border-t border-neutral-100 pt-3 dark:border-neutral-800">
+                <div className="flex items-baseline gap-3">
+                  <span className="text-sm font-semibold">{formatPrice(minPrice)}₫</span>
+                  <span
+                    className={`text-xs font-medium ${
+                      totalStock === 0
+                        ? "text-red-500"
+                        : totalStock <= 10
+                          ? "text-orange-500"
+                          : "text-green-600"
+                    }`}
+                  >
+                    Kho: {totalStock}
+                  </span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Link
+                    href={`/admin/products/edit/${product.id}`}
+                    className="rounded-full border border-neutral-300 px-3.5 py-1.5 text-xs font-medium text-neutral-700 dark:border-neutral-700 dark:text-neutral-200"
+                  >
+                    Sửa
+                  </Link>
+                  <button
+                    onClick={() => handleVisibility(product)}
+                    className="rounded-full border border-orange-200 px-3.5 py-1.5 text-xs font-medium text-orange-600 dark:border-orange-950"
+                  >
+                    {product.hidden ? "Hiện" : "Ẩn"}
+                  </button>
+                </div>
+              </div>
+            </div>
+          );
+        })}
+        {filteredProducts.length === 0 && (
+          <p className="rounded-2xl border border-dashed border-neutral-300 bg-white p-8 text-center text-sm text-neutral-500 dark:border-neutral-700 dark:bg-[#171717]">
+            Không tìm thấy sản phẩm phù hợp.
+          </p>
+        )}
+      </div>
+
+      {/* Desktop Table View */}
+      <div className="hidden overflow-x-auto rounded-2xl border border-neutral-200 bg-white shadow-sm dark:border-neutral-800 dark:bg-[#171717] md:block">
         <table className="w-full">
           <thead className="bg-neutral-50 dark:bg-[#1d1d1d]">
             <tr>
