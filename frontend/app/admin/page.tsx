@@ -12,6 +12,7 @@ import {
   Plus,
   ShoppingBag,
   Sparkles,
+  TrendingUp,
   Wallet,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
@@ -149,8 +150,9 @@ export default function AdminDashboardPage() {
   );
   const pendingOrders = orders.filter((order) => order.status === "pending").length;
   const completedOrders = orders.filter((order) => order.status === "completed").length;
-  const chartEntries = Object.entries(monthlyRevenue).slice(-8);
-  const chartMax = Math.max(...chartEntries.map(([, amount]) => amount), 1);
+  const cancelledOrders = orders.filter((order) => order.status === "cancelled").length;
+  const activeOrders = Math.max(0, orders.length - completedOrders - cancelledOrders);
+  const chartEntries = useMemo(() => Object.entries(monthlyRevenue).slice(-8), [monthlyRevenue]);
 
   return (
     <AdminShell>
@@ -257,49 +259,15 @@ export default function AdminDashboardPage() {
 
         {/* Chart & Low Stock */}
         <div className="grid gap-6 xl:grid-cols-[1.35fr_0.65fr] xl:gap-8">
-          <section className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-xs dark:border-neutral-800 dark:bg-[#171717] sm:p-6 md:p-8">
-            <div className="mb-6 flex items-end justify-between gap-3 sm:mb-8">
-              <div>
-                <p className="text-[10px] uppercase tracking-[0.25em] text-neutral-400">
-                  Business overview
-                </p>
-                <h2 className="mt-1.5 text-xl font-light sm:text-2xl">Doanh thu theo tháng</h2>
-              </div>
-              <span className="text-xs text-neutral-400">8 tháng gần nhất</span>
-            </div>
-            {chartEntries.length === 0 ? (
-              <div className="flex h-48 items-center justify-center text-sm text-neutral-400 sm:h-56">
-                Chưa có dữ liệu doanh thu.
-              </div>
-            ) : (
-              <div className="overflow-x-auto pb-1">
-                <div className="flex h-48 min-w-[280px] items-end gap-2.5 border-b border-neutral-200 dark:border-neutral-800 sm:h-56 sm:gap-3">
-                  {chartEntries.map(([month, amount]) => (
-                    <div
-                      key={month}
-                      className="group flex h-full flex-1 flex-col items-center justify-end gap-2.5"
-                    >
-                      <div
-                        className="relative w-full max-w-12 rounded-t-lg bg-neutral-900 transition-all group-hover:bg-neutral-600 dark:bg-white dark:group-hover:bg-neutral-300"
-                        style={{ height: `${Math.max(6, (amount / chartMax) * 100)}%` }}
-                      >
-                        <span className="absolute bottom-full left-1/2 z-10 mb-2 hidden -translate-x-1/2 whitespace-nowrap rounded-md bg-neutral-900 px-2 py-1 text-[10px] text-white shadow-sm group-hover:block dark:bg-white dark:text-black">
-                          {amount.toLocaleString("vi-VN")}₫
-                        </span>
-                      </div>
-                      <span className="text-[10px] text-neutral-500">T{month.slice(5)}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-            <div className="mt-4 flex items-center justify-between text-xs text-neutral-500 sm:mt-5">
-              <span>Tổng doanh thu hoàn tất</span>
-              <strong className="font-semibold text-neutral-900 dark:text-white">
-                {revenue.toLocaleString("vi-VN")}₫
-              </strong>
-            </div>
-          </section>
+          <RevenueOverviewCard
+            entries={chartEntries}
+            totalRevenue={revenue}
+            totalOrders={orders.length}
+            completedOrders={completedOrders}
+            activeOrders={activeOrders}
+            cancelledOrders={cancelledOrders}
+            loading={loading}
+          />
 
           <section className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-xs dark:border-neutral-800 dark:bg-[#171717] sm:p-6 md:p-8">
             <div className="mb-6 flex items-start justify-between">
@@ -411,5 +379,380 @@ export default function AdminDashboardPage() {
         </section>
       </div>
     </AdminShell>
+  );
+}
+
+function formatCompactVnd(value: number): string {
+  if (value >= 1_000_000) {
+    return `${(value / 1_000_000).toFixed(1).replace(/\.0$/, "")}tr`;
+  }
+  if (value >= 1_000) {
+    return `${Math.round(value / 1_000)}k`;
+  }
+  return String(value);
+}
+
+function formatFullMonth(ym: string): string {
+  const [year, month] = ym.split("-");
+  if (!year || !month) return ym;
+  return `Tháng ${Number(month)}/${year}`;
+}
+
+function buildSmoothPath(points: Array<{ x: number; y: number }>): string {
+  if (points.length === 0) return "";
+  if (points.length === 1) return `M ${points[0].x} ${points[0].y}`;
+  let d = `M ${points[0].x} ${points[0].y}`;
+  for (let i = 0; i < points.length - 1; i++) {
+    const p0 = points[i];
+    const p1 = points[i + 1];
+    const midX = (p0.x + p1.x) / 2;
+    d += ` C ${midX} ${p0.y}, ${midX} ${p1.y}, ${p1.x} ${p1.y}`;
+  }
+  return d;
+}
+
+function RevenueOverviewCard({
+  entries,
+  totalRevenue,
+  totalOrders,
+  completedOrders,
+  activeOrders,
+  cancelledOrders,
+  loading,
+}: {
+  entries: Array<[string, number]>;
+  totalRevenue: number;
+  totalOrders: number;
+  completedOrders: number;
+  activeOrders: number;
+  cancelledOrders: number;
+  loading: boolean;
+}) {
+  const [mode, setMode] = useState<"area" | "bar">("area");
+  const [selectedIdx, setSelectedIdx] = useState<number | null>(null);
+
+  const activeIndex =
+    selectedIdx !== null && selectedIdx < entries.length
+      ? selectedIdx
+      : Math.max(0, entries.length - 1);
+
+  const activeEntry = entries[activeIndex];
+  const peakEntry = useMemo(() => {
+    if (entries.length === 0) return null;
+    return entries.reduce((best, cur) => (cur[1] > best[1] ? cur : best), entries[0]);
+  }, [entries]);
+
+  const avgOrderValue = completedOrders > 0 ? Math.round(totalRevenue / completedOrders) : 0;
+  const completionRate = totalOrders > 0 ? Math.round((completedOrders / totalOrders) * 100) : 0;
+  const maxVal = Math.max(...entries.map(([, amount]) => amount), 1);
+
+  // SVG coordinate system
+  const svgW = 600;
+  const svgH = 210;
+  const padL = 46;
+  const padR = 18;
+  const padT = 18;
+  const padB = 28;
+  const plotW = svgW - padL - padR;
+  const plotH = svgH - padT - padB;
+  const baseY = padT + plotH;
+
+  const points = entries.map(([month, amount], idx) => {
+    const x =
+      entries.length === 1
+        ? padL + plotW / 2
+        : padL + (idx / (entries.length - 1)) * plotW;
+    const y = baseY - (amount / maxVal) * plotH;
+    return { month, amount, x, y };
+  });
+
+  const linePath = buildSmoothPath(points);
+  const areaPath =
+    points.length > 1
+      ? `${linePath} L ${points[points.length - 1].x} ${baseY} L ${points[0].x} ${baseY} Z`
+      : "";
+
+  const yTicks = [1, 0.5, 0].map((ratio) => ({
+    value: Math.round(maxVal * ratio),
+    y: baseY - ratio * plotH,
+  }));
+
+  return (
+    <section className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-xs dark:border-neutral-800 dark:bg-[#171717] sm:p-6 md:p-8">
+      {/* Header + Mode Switch */}
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <p className="text-[10px] font-medium uppercase tracking-[0.25em] text-neutral-400">
+            Business overview
+          </p>
+          <h2 className="mt-1.5 text-xl font-light tracking-tight sm:text-2xl">
+            Tổng quan doanh thu
+          </h2>
+        </div>
+
+        <div className="inline-flex rounded-full border border-neutral-200 bg-neutral-100 p-0.5 text-[11px] font-medium dark:border-neutral-800 dark:bg-neutral-900">
+          <button
+            type="button"
+            onClick={() => setMode("area")}
+            className={`inline-flex items-center gap-1 rounded-full px-3 py-1.5 transition ${
+              mode === "area"
+                ? "bg-white text-neutral-950 shadow-xs dark:bg-neutral-800 dark:text-white"
+                : "text-neutral-500 hover:text-neutral-900 dark:hover:text-white"
+            }`}
+          >
+            <TrendingUp size={12} /> Miền
+          </button>
+          <button
+            type="button"
+            onClick={() => setMode("bar")}
+            className={`inline-flex items-center gap-1 rounded-full px-3 py-1.5 transition ${
+              mode === "bar"
+                ? "bg-white text-neutral-950 shadow-xs dark:bg-neutral-800 dark:text-white"
+                : "text-neutral-500 hover:text-neutral-900 dark:hover:text-white"
+            }`}
+          >
+            <BarChart3 size={12} /> Cột
+          </button>
+        </div>
+      </div>
+
+      {/* Summary Metric Strip */}
+      <div className="mt-5 grid grid-cols-3 gap-2.5 sm:gap-3">
+        <div className="rounded-xl border border-neutral-100 bg-neutral-50/80 p-3 dark:border-neutral-800 dark:bg-[#121212]">
+          <p className="text-[10px] uppercase tracking-[0.14em] text-neutral-400">Tổng hoàn tất</p>
+          <p className="mt-1 truncate text-sm font-semibold sm:text-base">
+            {loading ? "—" : `${totalRevenue.toLocaleString("vi-VN")}₫`}
+          </p>
+        </div>
+        <div className="rounded-xl border border-neutral-100 bg-neutral-50/80 p-3 dark:border-neutral-800 dark:bg-[#121212]">
+          <p className="text-[10px] uppercase tracking-[0.14em] text-neutral-400">Giá trị TB/đơn</p>
+          <p className="mt-1 truncate text-sm font-semibold sm:text-base">
+            {loading ? "—" : `${avgOrderValue.toLocaleString("vi-VN")}₫`}
+          </p>
+        </div>
+        <div className="rounded-xl border border-neutral-100 bg-neutral-50/80 p-3 dark:border-neutral-800 dark:bg-[#121212]">
+          <p className="text-[10px] uppercase tracking-[0.14em] text-neutral-400">
+            Đỉnh {peakEntry ? `(T${peakEntry[0].slice(5)})` : ""}
+          </p>
+          <p className="mt-1 truncate text-sm font-semibold text-emerald-600 dark:text-emerald-400 sm:text-base">
+            {loading || !peakEntry ? "—" : `${peakEntry[1].toLocaleString("vi-VN")}₫`}
+          </p>
+        </div>
+      </div>
+
+      {/* Active Month Readout */}
+      {activeEntry && (
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-neutral-200/70 bg-neutral-50/50 px-3.5 py-2.5 text-xs dark:border-neutral-800 dark:bg-[#141414]">
+          <span className="flex items-center gap-2 text-neutral-500">
+            <span className="h-2 w-2 rounded-full bg-emerald-500" />
+            {formatFullMonth(activeEntry[0])}
+          </span>
+          <span className="font-semibold text-neutral-900 dark:text-white">
+            {activeEntry[1].toLocaleString("vi-VN")}₫
+          </span>
+        </div>
+      )}
+
+      {/* Chart Canvas */}
+      <div className="mt-4">
+        {entries.length === 0 ? (
+          <div className="flex h-48 items-center justify-center rounded-xl border border-dashed border-neutral-200 text-sm text-neutral-400 dark:border-neutral-800 sm:h-52">
+            Chưa có dữ liệu doanh thu hoàn tất.
+          </div>
+        ) : mode === "area" ? (
+          <div className="w-full overflow-x-auto">
+            <svg
+              viewBox={`0 0 ${svgW} ${svgH}`}
+              className="h-52 w-full min-w-[320px] select-none overflow-visible"
+              role="img"
+              aria-label="Biểu đồ doanh thu theo tháng"
+            >
+              <defs>
+                <linearGradient id="hlRevenueGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#10b981" stopOpacity="0.28" />
+                  <stop offset="100%" stopColor="#10b981" stopOpacity="0.01" />
+                </linearGradient>
+              </defs>
+
+              {/* Horizontal Gridlines & Y Labels */}
+              {yTicks.map((tick, idx) => (
+                <g key={idx}>
+                  <line
+                    x1={padL}
+                    x2={svgW - padR}
+                    y1={tick.y}
+                    y2={tick.y}
+                    stroke="currentColor"
+                    strokeOpacity={idx === yTicks.length - 1 ? 0.14 : 0.08}
+                    strokeDasharray={idx === yTicks.length - 1 ? undefined : "4 4"}
+                  />
+                  <text
+                    x={padL - 8}
+                    y={tick.y + 3}
+                    textAnchor="end"
+                    className="fill-neutral-400 text-[10px]"
+                  >
+                    {formatCompactVnd(tick.value)}
+                  </text>
+                </g>
+              ))}
+
+              {/* Area Fill */}
+              {areaPath && <path d={areaPath} fill="url(#hlRevenueGrad)" />}
+
+              {/* Smooth Curve */}
+              {points.length > 1 && (
+                <path
+                  d={linePath}
+                  fill="none"
+                  stroke="#10b981"
+                  strokeWidth="2.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              )}
+
+              {/* Active Vertical Guide */}
+              {points[activeIndex] && (
+                <line
+                  x1={points[activeIndex].x}
+                  x2={points[activeIndex].x}
+                  y1={padT}
+                  y2={baseY}
+                  stroke="#10b981"
+                  strokeOpacity="0.35"
+                  strokeDasharray="3 3"
+                />
+              )}
+
+              {/* Interactive Points & X Labels */}
+              {points.map((pt, idx) => {
+                const isActive = idx === activeIndex;
+                return (
+                  <g
+                    key={pt.month}
+                    className="cursor-pointer"
+                    onMouseEnter={() => setSelectedIdx(idx)}
+                    onClick={() => setSelectedIdx(idx)}
+                  >
+                    {/* Invisible hit zone for easy mobile tap */}
+                    <rect
+                      x={pt.x - 24}
+                      y={padT}
+                      width={48}
+                      height={plotH + padB}
+                      fill="transparent"
+                    />
+                    {isActive && (
+                      <circle
+                        cx={pt.x}
+                        cy={pt.y}
+                        r="9"
+                        fill="#10b981"
+                        fillOpacity="0.18"
+                      />
+                    )}
+                    <circle
+                      cx={pt.x}
+                      cy={pt.y}
+                      r={isActive ? "5" : "3.5"}
+                      className={
+                        isActive
+                          ? "fill-emerald-500 stroke-white stroke-2 dark:stroke-[#171717]"
+                          : "fill-white stroke-emerald-500 stroke-2 dark:fill-[#171717]"
+                      }
+                    />
+                    <text
+                      x={pt.x}
+                      y={svgH - 6}
+                      textAnchor="middle"
+                      className={`text-[10px] ${
+                        isActive
+                          ? "fill-neutral-900 font-semibold dark:fill-white"
+                          : "fill-neutral-400"
+                      }`}
+                    >
+                      T{pt.month.slice(5)}
+                    </text>
+                  </g>
+                );
+              })}
+            </svg>
+          </div>
+        ) : (
+          <div className="overflow-x-auto pt-2">
+            <div className="flex h-48 min-w-[280px] items-end gap-2.5 border-b border-neutral-200 dark:border-neutral-800 sm:gap-4">
+              {entries.map(([month, amount], idx) => {
+                const isActive = idx === activeIndex;
+                return (
+                  <button
+                    key={month}
+                    type="button"
+                    onMouseEnter={() => setSelectedIdx(idx)}
+                    onClick={() => setSelectedIdx(idx)}
+                    className="group flex h-full flex-1 flex-col items-center justify-end gap-2 focus:outline-none"
+                  >
+                    <div
+                      className={`w-full max-w-11 rounded-t-xl transition-all ${
+                        isActive
+                          ? "bg-emerald-500 shadow-sm shadow-emerald-500/25"
+                          : "bg-neutral-200 hover:bg-neutral-300 dark:bg-neutral-800 dark:hover:bg-neutral-700"
+                      }`}
+                      style={{ height: `${Math.max(8, (amount / maxVal) * 100)}%` }}
+                    />
+                    <span
+                      className={`text-[10px] ${
+                        isActive
+                          ? "font-semibold text-neutral-900 dark:text-white"
+                          : "text-neutral-400"
+                      }`}
+                    >
+                      T{month.slice(5)}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Order Status Distribution Footer */}
+      <div className="mt-6 border-t border-neutral-100 pt-4 dark:border-neutral-800">
+        <div className="mb-2 flex items-center justify-between text-xs">
+          <span className="text-neutral-500">Tỷ lệ hoàn tất đơn hàng</span>
+          <span className="font-semibold text-neutral-900 dark:text-white">{completionRate}%</span>
+        </div>
+        <div className="flex h-2 w-full overflow-hidden rounded-full bg-neutral-100 dark:bg-neutral-800">
+          {totalOrders > 0 && (
+            <>
+              <div
+                className="bg-emerald-500 transition-all"
+                style={{ width: `${(completedOrders / totalOrders) * 100}%` }}
+              />
+              <div
+                className="bg-amber-400 transition-all"
+                style={{ width: `${(activeOrders / totalOrders) * 100}%` }}
+              />
+              <div
+                className="bg-rose-400 transition-all"
+                style={{ width: `${(cancelledOrders / totalOrders) * 100}%` }}
+              />
+            </>
+          )}
+        </div>
+        <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-neutral-500">
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-2 w-2 rounded-full bg-emerald-500" /> Hoàn tất: {completedOrders}
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-2 w-2 rounded-full bg-amber-400" /> Đang xử lý: {activeOrders}
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-2 w-2 rounded-full bg-rose-400" /> Đã hủy: {cancelledOrders}
+          </span>
+        </div>
+      </div>
+    </section>
   );
 }
